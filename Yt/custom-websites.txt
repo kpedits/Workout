@@ -1,0 +1,39 @@
+# Add one search preset per block.
+#
+# query_name: name displayed in the dropdown
+# query: search text (required)
+# start_date / end_date: DD-MM-YYYY; use both as "today" for the rolling Today filter; omit for any time
+# Min_views / Max_views: omit or leave blank for any view count
+# Date bounds are inclusive. Entries are searched and filtered inside this app.
+
+{
+query_name: News headlines - Today
+query: News headlines @newsfirstkannada
+start_date: today
+end_date: today
+}
+
+{
+query_name: News headlines - Anytime
+query: News headlines @newsfirstkannada
+start_date: 
+end_date: 
+}
+
+{
+query_name: News headlines - 500 to 1000 views
+query: News headlines @newsfirstkannada
+start_date: 24-12-2026
+end_date: 25-12-2026
+Min_views: 500
+Max_views: 900000
+}
+
+{
+query_name: News headlines - 5000 to 6000 views
+query: News headlines @newsfirstkannada
+start_date: 24-12-2026
+end_date: 24-12-2026
+Min_views: 5000
+Max_views: 6000
+}

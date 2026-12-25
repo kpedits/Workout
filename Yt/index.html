@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f0f0f" />
+    <meta name="description" content="Browse YouTube videos with date filters and a draggable mini player." />
+    <title>Yt Browse</title>
+    
+    <style>
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #0f0f0f;
+  color: #f1f1f1;
+  font-synthesis: none;
+  --muted: #aaa;
+  --accent: #ff3434;
+  --topbar-height: 64px;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+button, input { font: inherit; }
+button { color: inherit; cursor: pointer; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+.topbar { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 200px minmax(160px, 680px); justify-content: space-between; align-items: center; gap: 22px; padding: 11px clamp(15px, 4vw, 52px); background: rgb(15 15 15 / 95%); border-bottom: 1px solid #282828; backdrop-filter: blur(14px); }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: inherit; text-decoration: none; font-size: 19px; letter-spacing: -.5px; white-space: nowrap; }
+.brand strong { font-weight: 750; }
+.brand-mark { display: grid; place-items: center; width: 32px; height: 23px; padding-left: 2px; border-radius: 7px; color: white; background: var(--accent); font-size: 13px; }
+.search-form { display: flex; width: 100%; height: 42px; overflow: hidden; border: 1px solid #383838; border-radius: 24px; background: #121212; }
+.search-form:focus-within { border-color: #606060; }
+.search-form input { flex: 1; min-width: 0; padding: 0 18px; border: 0; outline: 0; color: #fff; background: transparent; }
+.search-form button { width: 58px; border: 0; border-left: 1px solid #383838; background: #222; font-size: 27px; line-height: 1; }
+.date-form button { border: 0; border-radius: 20px; padding: 10px 15px; background: #272727; font-size: 13px; font-weight: 650; }
+.date-form button:hover { background: #383838; }
+
+main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52px) 80px; }
+.date-form input { min-width: 0; border: 1px solid #3b3b3b; border-radius: 9px; padding: 9px 12px; color: #eee; background: #101010; }
+.filter-form[hidden], .status-card[hidden], .player[hidden] { display: none; }
+
+.filters { padding: 7px 0 14px; background: #0f0f0f; }
+.filter-group { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 4px; }
+.filter-label { color: var(--muted); font-size: 12px; }
+.filter-tabs { display: flex; gap: 9px; overflow-x: auto; padding: 2px 1px 7px; scrollbar-width: none; }
+.filter-tabs::-webkit-scrollbar { display: none; }
+.filter-chip { flex: 0 0 auto; padding: 9px 13px; border: 0; border-radius: 9px; color: #eee; background: #272727; font-size: 13px; white-space: nowrap; }
+.filter-chip:hover { background: #383838; }
+.filter-chip.is-active { color: #111; background: #f1f1f1; font-weight: 650; }
+.date-form { align-items: end; flex-wrap: wrap; gap: 10px; padding: 3px 1px 5px; }
+.date-form:not([hidden]) { display: flex; }
+.date-form label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
+.date-form input { padding: 8px 10px; }
+.date-form button { padding: 9px 15px; }
+.search-options { margin: 0 0 18px; overflow: hidden; border: 1px solid #383838; border-radius: 12px; background: #171717; }
+.search-options > summary { padding: 13px 15px; cursor: pointer; background: #202020; font-size: 14px; font-weight: 650; }
+.search-options-content { padding: 14px; }
+.custom-search-tools { margin: 0 0 14px; }
+.custom-search-tools h3 { margin: 0 0 7px; font-size: 14px; }
+.custom-search-links { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.custom-search-links li { display: grid; gap: 5px; padding: 10px; border-radius: 9px; background: #222; }
+.custom-search-action { width: fit-content; border: 0; padding: 0; color: #9ecbff; background: transparent; font: inherit; font-size: 14px; font-weight: 650; text-align: left; }
+.custom-search-action:hover { text-decoration: underline; }
+
+.results-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 10px 0 17px; scroll-margin-top: calc(var(--topbar-height) + 12px); }
+.results-heading h2 { margin: 0; font-size: 20px; font-weight: 700; }
+.result-count { color: var(--muted); font-size: 12px; }
+.results-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 17px; }
+.video-card { min-width: 0; cursor: pointer; scroll-margin-top: calc(var(--topbar-height) + 14px); }
+.thumbnail-wrap { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 12px; background: #222; }
+.thumbnail { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .2s ease; }
+.video-card:hover .thumbnail { transform: scale(1.025); }
+.play-badge { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / 0%); transition: background .2s; }
+.play-badge::after { content: "▶"; display: grid; place-items: center; width: 52px; height: 52px; padding-left: 3px; border-radius: 50%; color: white; background: rgb(0 0 0 / 65%); opacity: 0; transition: opacity .2s; }
+.video-card:hover .play-badge { background: rgb(0 0 0 / 15%); }
+.video-card:hover .play-badge::after { opacity: 1; }
+.video-info { display: flex; gap: 11px; padding: 11px 2px 0; }
+.channel-avatar { display: grid; flex: 0 0 36px; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: #eee; background: #363636; font-size: 14px; font-weight: 700; }
+.video-text { min-width: 0; }
+.video-title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin: 0 0 6px; font-size: 14px; line-height: 1.4; font-weight: 650; }
+.video-meta { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.status-card { display: grid; justify-items: center; max-width: 550px; min-height: 230px; margin: 28px auto; padding: 35px 22px; color: var(--muted); text-align: center; }
+.status-icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 8px; border-radius: 50%; color: #ddd; background: #252525; font-size: 30px; }
+.status-card.error .status-icon { color: #ff8e8e; }
+.status-card h3 { margin: 7px 0; color: #eee; font-size: 18px; }
+.status-card p { max-width: 420px; margin: 0; font-size: 14px; line-height: 1.6; }
+.load-sentinel { display: grid; place-items: center; min-height: 54px; margin: 18px auto 0; color: var(--muted); font-size: 13px; }
+.load-sentinel[hidden] { display: none; }
+.back-to-top { position: fixed; z-index: 8; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 7px; padding: 10px 14px; border: 1px solid #484848; border-radius: 24px; color: #fff; background: rgb(39 39 39 / 94%); box-shadow: 0 5px 20px rgb(0 0 0 / 35%); font-size: 13px; font-weight: 650; }
+.back-to-top[hidden] { display: none; }
+.back-to-top:hover { background: #414141; }
+
+.player { position: fixed; z-index: 10; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); width: min(390px, calc(100vw - 32px)); overflow: hidden; border: 1px solid #414141; border-radius: 13px; background: #161616; box-shadow: 0 12px 50px rgb(0 0 0 / 65%); }
+.player-bar { display: flex; align-items: center; justify-content: space-between; min-height: 41px; gap: 12px; padding: 5px 8px 5px 13px; touch-action: none; cursor: grab; user-select: none; }
+.player-bar:active { cursor: grabbing; }
+.player-title { overflow: hidden; color: #eee; font-size: 12px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.player-actions { display: flex; flex: 0 0 auto; gap: 3px; }
+.player-actions button { display: grid; place-items: center; width: 29px; height: 29px; border: 0; border-radius: 7px; color: #ddd; background: transparent; font-size: 20px; }
+.player-actions button:hover, .player-actions a:hover { background: #333; }
+.player-actions a { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 7px; color: #ddd; text-decoration: none; font-size: 17px; }
+.video-frame { aspect-ratio: 16 / 9; background: #000; }
+.video-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+.player.is-compact { width: min(225px, calc(100vw - 32px)); }
+.player.is-compact .player-bar { min-height: 35px; }
+
+@media (max-width: 900px) { .results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 13px; } }
+@media (max-width: 600px) {
+  :root { --topbar-height: 90px; }
+  .topbar { grid-template-columns: 1fr auto; gap: 9px 11px; padding: 9px 12px; }
+  .brand { font-size: 17px; }
+  .search-form { grid-row: 2; grid-column: 1 / -1; height: 40px; }
+  main { padding: 14px 12px 60px; }
+  .filter-tabs { margin-right: -12px; }
+  .results-grid { grid-template-columns: 1fr; gap: 22px; }
+  .thumbnail-wrap { border-radius: 10px; }
+  .player { right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: min(355px, calc(100vw - 20px)); }
+  .player.is-compact { width: min(205px, calc(100vw - 20px)); }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Yt Browse home">
+        <span class="brand-mark" aria-hidden="true">▶</span>
+        <span>Yt <strong>Browse</strong></span>
+      </a>
+      <form id="search-form" class="search-form" role="search">
+        <label class="sr-only" for="query">Search videos</label>
+        <input id="query" name="query" type="search" placeholder="Search YouTube videos" autocomplete="off" required />
+        <button type="submit" aria-label="Search">⌕</button>
+      </form>
+    </header>
+
+    <main>
+      <details class="search-options">
+        <summary>Custom websites and filters</summary>
+        <div class="search-options-content">
+          <section class="custom-search-tools" aria-label="Saved searches">
+            <div id="custom-search-status" class="sr-only" aria-live="polite">Loading searches…</div>
+            <ul id="custom-search-links" class="custom-search-links"></ul>
+          </section>
+          <section class="filters" aria-label="Filter videos">
+        <div class="filter-group">
+          <span class="filter-label">Date</span>
+          <div class="filter-tabs" role="group" aria-label="Upload date range">
+            <button class="filter-chip date-filter-chip is-active" type="button" data-range="any">Any time</button>
+            <button class="filter-chip date-filter-chip" type="button" data-range="today">Today</button>
+            <button class="filter-chip date-filter-chip" type="button" data-range="day">Past day</button>
+            <button class="filter-chip date-filter-chip" type="button" data-range="week">Past week</button>
+            <button class="filter-chip date-filter-chip" type="button" data-range="month">Past month</button>
+            <button class="filter-chip date-filter-chip" type="button" data-range="custom">Custom range</button>
+          </div>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">Views</span>
+          <div class="filter-tabs" role="group" aria-label="Minimum view count">
+            <button class="filter-chip view-filter-chip is-active" type="button" data-view="any">Any</button>
+            <button class="filter-chip view-filter-chip" type="button" data-view="1000">1K+</button>
+            <button class="filter-chip view-filter-chip" type="button" data-view="2000">2K+</button>
+            <button class="filter-chip view-filter-chip" type="button" data-view="5000">5K+</button>
+            <button class="filter-chip view-filter-chip" type="button" data-view="10000">10K+</button>
+            <button class="filter-chip view-filter-chip" type="button" data-view="50000">50K+</button>
+            <button class="filter-chip view-filter-chip" type="button" data-view="100000">100K+</button>
+            <button class="filter-chip view-filter-chip" type="button" data-view="custom">Custom</button>
+          </div>
+        </div>
+        <form id="date-form" class="date-form filter-form" hidden>
+          <label>From <input id="date-from" type="date" /></label>
+          <label>To <input id="date-to" type="date" /></label>
+          <button type="submit">Apply</button>
+        </form>
+        <form id="view-form" class="date-form filter-form" hidden>
+          <label>Min views <input id="views-min" type="number" min="0" step="1" inputmode="numeric" placeholder="0" /></label>
+          <label>Max views <input id="views-max" type="number" min="0" step="1" inputmode="numeric" placeholder="No limit" /></label>
+          <button type="submit">Apply</button>
+        </form>
+          </section>
+        </div>
+      </details>
+
+      <section class="results-section" aria-live="polite">
+        <div class="results-heading">
+          <h2 id="results-title">Discover videos</h2>
+          <span id="result-count" class="result-count"></span>
+        </div>
+        <div id="status" class="status-card">
+          <span class="status-icon" aria-hidden="true">⌕</span>
+          <h3>Search YouTube your way</h3>
+          <p>Search for a video, then filter by upload date and view count. Your mini-player stays on this page while you browse.</p>
+        </div>
+        <div id="results" class="results-grid"></div>
+        <div id="load-sentinel" class="load-sentinel" aria-live="polite" hidden></div>
+      </section>
+    </main>
+
+    <aside id="player" class="player" aria-label="Video player" hidden>
+      <div id="player-bar" class="player-bar">
+        <span id="player-title" class="player-title">Now playing</span>
+        <div class="player-actions">
+          <a id="player-open" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" aria-label="Open video on YouTube" title="Open on YouTube">↗</a>
+          <button id="player-size" type="button" aria-label="Minimize player" title="Minimize">−</button>
+          <button id="player-close" type="button" aria-label="Close player" title="Close">×</button>
+        </div>
+      </div>
+      <div class="video-frame" id="video-frame"></div>
+    </aside>
+
+    <button id="back-to-top" class="back-to-top" type="button" aria-label="Back to top" hidden>↑ <span>Top</span></button>
+
+    <script>
+const DEFAULT_INSTANCE = "https://yt.chocolatemoo53.com";
+const ui = {
+  searchForm: document.querySelector("#search-form"),
+  query: document.querySelector("#query"),
+  dateForm: document.querySelector("#date-form"),
+  dateFrom: document.querySelector("#date-from"),
+  dateTo: document.querySelector("#date-to"),
+  dateFilterButtons: [...document.querySelectorAll(".date-filter-chip")],
+  viewFilterButtons: [...document.querySelectorAll(".view-filter-chip")],
+  viewForm: document.querySelector("#view-form"),
+  viewsMin: document.querySelector("#views-min"),
+  viewsMax: document.querySelector("#views-max"),
+  customSearchStatus: document.querySelector("#custom-search-status"),
+  customSearchLinks: document.querySelector("#custom-search-links"),
+  results: document.querySelector("#results"),
+  status: document.querySelector("#status"),
+  resultsTitle: document.querySelector("#results-title"),
+  resultCount: document.querySelector("#result-count"),
+  loadSentinel: document.querySelector("#load-sentinel"),
+  player: document.querySelector("#player"),
+  playerBar: document.querySelector("#player-bar"),
+  playerTitle: document.querySelector("#player-title"),
+  playerOpen: document.querySelector("#player-open"),
+  videoFrame: document.querySelector("#video-frame"),
+  playerSize: document.querySelector("#player-size"),
+  playerClose: document.querySelector("#player-close"),
+  backToTop: document.querySelector("#back-to-top"),
+};
+
+let activeRange = "any";
+let activeViewFilter = "any";
+let activeQuery = "";
+let customDates = { from: "", to: "" };
+let customViewRange = { min: "", max: "" };
+let pageNumber = 1;
+let hasMore = false;
+let requestId = 0;
+let isLoading = false;
+let displayedIds = new Set();
+let customSearchPresets = [];
+let invalidCustomSearchCount = 0;
+let customSearchLoadAttempted = false;
+const PLAYER_HISTORY_KEY = "__ytBrowsePlayer";
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+let activePlayerVideoId = "";
+const videoCardsById = new Map();
+let pendingFirstResultScroll = false;
+
+function showStatus(title, message, isError = false) {
+  ui.status.hidden = false;
+  ui.status.classList.toggle("error", isError);
+  ui.status.innerHTML = `<span class="status-icon" aria-hidden="true">${isError ? "!" : "⌕"}</span><h3></h3><p></p>`;
+  ui.status.querySelector("h3").textContent = title;
+  ui.status.querySelector("p").textContent = message;
+}
+
+function activeDates() {
+  const now = new Date();
+  if (activeRange === "today") {
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return { after: startOfToday, before: now };
+  }
+  if (activeRange === "day") return { after: new Date(now.getTime() - 86400000), before: now };
+  if (activeRange === "week") return { after: new Date(now.getTime() - 7 * 86400000), before: now };
+  if (activeRange === "month") return { after: new Date(now.getTime() - 30 * 86400000), before: now };
+  if (activeRange === "custom") {
+    return {
+      after: customDates.from ? new Date(`${customDates.from}T00:00:00`) : null,
+      before: customDates.to ? new Date(`${customDates.to}T23:59:59.999`) : null,
+    };
+  }
+  return { after: null, before: null };
+}
+
+function publishedDate(item) {
+  const value = item.published ?? item.publishedAt;
+  if (value == null || value === "") return null;
+  const numeric = typeof value === "number" ? value : Number(value);
+  const date = Number.isFinite(numeric) ? new Date(numeric < 100000000000 ? numeric * 1000 : numeric) : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function passesDateRange(item) {
+  const { after, before } = activeDates();
+  if (!after && !before) return true;
+  const published = publishedDate(item);
+  if (!published) return false;
+  return (!after || published >= after) && (!before || published <= before);
+}
+
+function itemViewCount(item) {
+  const value = item.viewCount ?? item.views ?? item.viewCountText ?? item.shortViewCountText;
+  if (typeof value === "number") return Number.isFinite(value) && value >= 0 ? value : null;
+  if (value == null) return null;
+  const match = String(value).trim().replace(/,/g, "").match(/([\d]+(?:\.[\d]+)?)\s*([kmb])?/i);
+  if (!match) return null;
+  const multiplier = { k: 1e3, m: 1e6, b: 1e9 }[String(match[2] || "").toLowerCase()] || 1;
+  const count = Number(match[1]) * multiplier;
+  return Number.isFinite(count) ? count : null;
+}
+
+function passesViewFilter(item) {
+  if (activeViewFilter === "any") return true;
+  const count = itemViewCount(item);
+  if (count === null) return false;
+  if (activeViewFilter !== "custom") return count >= Number(activeViewFilter);
+  return (!customViewRange.min || count >= Number(customViewRange.min))
+    && (!customViewRange.max || count <= Number(customViewRange.max));
+}
+
+function formatViewCount(count) {
+  return count === null ? "" : `${new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(count)} views`;
+}
+
+function formatDate(date) {
+  if (!date) return "";
+  return new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" }).format(date);
+}
+
+function updateHeading() {
+  const labels = { any: "Search results", today: "Uploaded today", day: "Uploaded in the past day", week: "Uploaded in the past week", month: "Uploaded in the past month" };
+  const viewButton = ui.viewFilterButtons.find((button) => button.dataset.view === activeViewFilter);
+  const viewLabel = viewButton?.textContent.trim();
+  ui.resultsTitle.textContent = !activeQuery
+    ? "Discover videos"
+    : activeRange === "custom" || activeViewFilter === "custom"
+      ? "Search results"
+      : activeViewFilter === "any" ? labels[activeRange] : `${labels[activeRange]} · ${viewLabel}`;
+}
+
+function parseDDMMYYYY(value) {
+  const text = String(value || "").trim();
+  if (!text) return "";
+  if (text.toLowerCase() === "today") return "today";
+  const match = text.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (!match) return null;
+  const isoDate = `${match[3]}-${match[2]}-${match[1]}`;
+  const parsed = new Date(`${isoDate}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === isoDate ? isoDate : null;
+}
+
+function parseCustomSearchFile(contents) {
+  const text = contents.replace(/^\uFEFF/, "").replace(/^\s*#.*$/gm, "");
+  const presets = [];
+  let invalidCount = 0;
+  for (const match of text.matchAll(/\{([\s\S]*?)\}/g)) {
+    const fields = Object.create(null);
+    for (const line of match[1].split(/\r?\n/)) {
+      const trimmed = line.trim();
+      const colon = trimmed.indexOf(":");
+      if (colon < 1) continue;
+      const key = trimmed.slice(0, colon).trim().toLowerCase();
+      if (["query_name", "query", "start_date", "end_date", "min_views", "max_views"].includes(key)) {
+        fields[key] = trimmed.slice(colon + 1).trim();
+      }
+    }
+
+    const query = fields.query || "";
+    const startDate = parseDDMMYYYY(fields.start_date);
+    const endDate = parseDDMMYYYY(fields.end_date);
+    const minViews = fields.min_views || "";
+    const maxViews = fields.max_views || "";
+    const validViews = (value) => !value || (/^\d+$/.test(value) && Number.isSafeInteger(Number(value)));
+    const usesToday = startDate === "today" || endDate === "today";
+    const invalidTodayRange = usesToday && (startDate !== "today" || endDate !== "today");
+    if (!fields.query_name || !query || startDate === null || endDate === null || invalidTodayRange
+      || (!usesToday && startDate && endDate && startDate > endDate)
+      || !validViews(minViews) || !validViews(maxViews)
+      || (minViews && maxViews && Number(minViews) > Number(maxViews))) {
+      invalidCount += 1;
+      continue;
+    }
+    presets.push({
+      label: fields.query_name,
+      query,
+      startDate,
+      endDate,
+      minViews,
+      maxViews,
+    });
+  }
+  return { presets, invalidCount };
+}
+
+function renderCustomSearchPresets() {
+  ui.customSearchLinks.replaceChildren();
+  if (!customSearchPresets.length) {
+    ui.customSearchStatus.textContent = "No valid search blocks found in custom-websites.txt.";
+    return;
+  }
+  const invalidMessage = invalidCustomSearchCount ? ` ${invalidCustomSearchCount} invalid block${invalidCustomSearchCount === 1 ? " was" : "s were"} skipped.` : "";
+  ui.customSearchStatus.textContent = `${customSearchPresets.length} saved search${customSearchPresets.length === 1 ? "" : "es"} loaded.${invalidMessage}`;
+  for (const preset of customSearchPresets) {
+    const item = document.createElement("li");
+    const action = document.createElement("button");
+    action.type = "button";
+    action.className = "custom-search-action";
+    action.textContent = preset.label;
+    action.addEventListener("click", () => runCustomSearchPreset(preset));
+    item.append(action);
+    ui.customSearchLinks.append(item);
+  }
+}
+
+function runCustomSearchPreset(preset) {
+  activeQuery = preset.query;
+  ui.query.value = preset.query;
+
+  const presetIsToday = preset.startDate === "today" && preset.endDate === "today";
+  activeRange = presetIsToday ? "today" : (preset.startDate || preset.endDate) ? "custom" : "any";
+  customDates = presetIsToday ? { from: "", to: "" } : { from: preset.startDate, to: preset.endDate };
+  ui.dateFrom.value = customDates.from;
+  ui.dateTo.value = customDates.to;
+  ui.dateForm.hidden = activeRange !== "custom";
+  ui.dateFilterButtons.forEach((button) => button.classList.toggle("is-active", button.dataset.range === activeRange));
+
+  activeViewFilter = preset.minViews || preset.maxViews ? "custom" : "any";
+  customViewRange = { min: preset.minViews, max: preset.maxViews };
+  ui.viewsMin.value = preset.minViews;
+  ui.viewsMax.value = preset.maxViews;
+  ui.viewForm.hidden = activeViewFilter !== "custom";
+  ui.viewFilterButtons.forEach((button) => button.classList.toggle("is-active", button.dataset.view === activeViewFilter));
+
+  updateHeading();
+  searchVideos({ scrollToFirstResult: true });
+  requestAnimationFrame(() => ui.resultsTitle.scrollIntoView({ behavior: "smooth", block: "start" }));
+}
+
+async function loadDefaultCustomSearches() {
+  if (customSearchLoadAttempted) return;
+  customSearchLoadAttempted = true;
+  try {
+    const presetUrl = new URL("custom-websites.txt", document.baseURI);
+    presetUrl.searchParams.set("_", String(Date.now()));
+    const response = await fetch(presetUrl, { cache: "no-store" });
+    if (!response.ok) throw new Error(`Could not load custom-websites.txt (${response.status}).`);
+    const parsed = parseCustomSearchFile(await response.text());
+    customSearchPresets = parsed.presets;
+    invalidCustomSearchCount = parsed.invalidCount;
+    renderCustomSearchPresets();
+  } catch {
+    ui.customSearchStatus.textContent = "Could not load custom-websites.txt. Publish it beside index.html and open the hosted page.";
+  }
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+}
+
+function makeVideoCard(item) {
+  const videoId = String(item.videoId || "");
+  const title = String(item.title || "Untitled video");
+  const channel = String(item.author || "YouTube channel");
+  const thumbnails = Array.isArray(item.videoThumbnails) ? item.videoThumbnails : [];
+  const thumbnail = (thumbnails.find((entry) => entry.quality === "medium") || thumbnails[thumbnails.length - 1] || {}).url || "";
+  const views = formatViewCount(itemViewCount(item));
+  const metadata = [formatDate(publishedDate(item)), views].filter(Boolean).join(" · ");
+  const card = document.createElement("article");
+  card.className = "video-card";
+  videoCardsById.set(videoId, card);
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-label", `Play ${title}`);
+  card.innerHTML = `<div class="thumbnail-wrap"><img class="thumbnail" loading="lazy" src="${escapeHtml(thumbnail)}" alt=""><span class="play-badge" aria-hidden="true"></span></div><div class="video-info"><span class="channel-avatar" aria-hidden="true">${escapeHtml(channel.trim().charAt(0).toUpperCase() || "Y")}</span><div class="video-text"><h3 class="video-title">${escapeHtml(title)}</h3><p class="video-meta">${escapeHtml(channel)}<br>${escapeHtml(metadata)}</p></div></div>`;
+  const play = () => openPlayer(videoId, title);
+  card.addEventListener("click", play);
+  card.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); play(); }
+  });
+  return card;
+}
+
+async function searchVideos({ append = false, scrollToFirstResult = false } = {}) {
+  if (!activeQuery || (append && isLoading)) return;
+  if (!append) pendingFirstResultScroll = scrollToFirstResult;
+  const thisRequest = ++requestId;
+  isLoading = true;
+  if (append) pageNumber += 1;
+  else {
+    pageNumber = 1;
+    hasMore = false;
+    displayedIds = new Set();
+    videoCardsById.clear();
+    ui.results.replaceChildren();
+    ui.resultCount.textContent = "";
+  }
+  ui.loadSentinel.hidden = !append;
+  ui.loadSentinel.textContent = append ? "Loading more videos…" : "";
+  showStatus("Searching…", "Loading YouTube video results.");
+  ui.status.querySelector(".status-icon").textContent = "…";
+
+  const params = new URLSearchParams({ q: activeQuery, type: "video", page: String(pageNumber), sort_by: "upload_date" });
+  try {
+    const response = await fetch(`${DEFAULT_INSTANCE}/api/v1/search?${params}`);
+    const contentType = response.headers.get("content-type") || "";
+    const data = contentType.includes("json") ? await response.json() : await response.text();
+    if (thisRequest !== requestId) return;
+    if (!response.ok) {
+      if (response.status === 403) throw new Error("The search source is blocking requests (403). Please try again later.");
+      const detail = typeof data === "string" ? "" : data.error || data.message || "";
+      throw new Error(detail || `Search source returned ${response.status}.`);
+    }
+    if (!Array.isArray(data)) throw new Error("The instance returned an unexpected search response.");
+
+    hasMore = data.length >= 20;
+    let addedThisPage = 0;
+    for (const item of data) {
+      if (!item.videoId || (item.type && item.type !== "video") || displayedIds.has(item.videoId)) continue;
+      if (!passesDateRange(item) || !passesViewFilter(item)) continue;
+      displayedIds.add(item.videoId);
+      ui.results.append(makeVideoCard(item));
+      addedThisPage += 1;
+    }
+
+    const total = ui.results.childElementCount;
+    if (pendingFirstResultScroll && total > 0) {
+      pendingFirstResultScroll = false;
+      requestAnimationFrame(() => ui.results.querySelector(".video-card")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
+    if (pendingFirstResultScroll && !hasMore) pendingFirstResultScroll = false;
+    ui.status.hidden = addedThisPage > 0;
+    if (!addedThisPage) {
+      if (total) showStatus(hasMore ? "No matches on this page" : "No more matching videos", hasMore ? "Automatically checking more newest-first results…" : "Try a wider date range or another search.");
+      else showStatus(hasMore ? "No matches on this page" : "No videos found", hasMore ? "Automatically checking more newest-first results…" : "Try another search or a wider date range.");
+    }
+    isLoading = false;
+    ui.resultCount.textContent = `${total} video${total === 1 ? "" : "s"}${hasMore ? " · more available" : ""}`;
+    ui.loadSentinel.hidden = !hasMore;
+    ui.loadSentinel.textContent = hasMore ? "More videos load automatically as you scroll" : "";
+    if (hasMore) {
+      if (pendingFirstResultScroll && total === 0) requestAnimationFrame(() => searchVideos({ append: true }));
+      else requestAnimationFrame(checkInfiniteScroll);
+    }
+  } catch (error) {
+    if (thisRequest !== requestId) return;
+    pendingFirstResultScroll = false;
+    isLoading = false;
+    ui.loadSentinel.hidden = true;
+    showStatus("Couldn’t load videos", `${error.message} Check the internet connection and search-source availability.`, true);
+  }
+}
+
+function showPlayer(videoId, title) {
+  if (!videoId) return;
+  activePlayerVideoId = videoId;
+  ui.playerTitle.textContent = title;
+  ui.playerOpen.href = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+  ui.videoFrame.replaceChildren();
+  const iframe = document.createElement("iframe");
+  iframe.width = "560";
+  iframe.height = "315";
+  iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&playsinline=1&rel=0`;
+  iframe.title = title;
+  iframe.setAttribute("frameborder", "0");
+  iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+  iframe.referrerPolicy = "strict-origin-when-cross-origin";
+  iframe.allowFullscreen = true;
+  ui.videoFrame.append(iframe);
+  ui.player.hidden = false;
+  ui.player.classList.remove("is-compact");
+  ui.playerSize.textContent = "−";
+  ui.playerSize.setAttribute("aria-label", "Minimize player");
+  ui.player.style.left = "";
+  ui.player.style.top = "";
+  ui.player.style.right = "max(16px, env(safe-area-inset-right))";
+  ui.player.style.bottom = "max(16px, env(safe-area-inset-bottom))";
+}
+
+function playerHistoryEntry(state = history.state) {
+  return state && typeof state === "object" ? state[PLAYER_HISTORY_KEY] : null;
+}
+
+function openPlayer(videoId, title) {
+  if (!videoId) return;
+
+  let entry = playerHistoryEntry();
+  if (entry?.kind !== "base" && entry?.kind !== "video") {
+    history.pushState({ ...(history.state && typeof history.state === "object" ? history.state : {}), [PLAYER_HISTORY_KEY]: { kind: "base", depth: 0, scrollY: window.scrollY } }, "", location.href);
+    entry = playerHistoryEntry();
+  }
+
+  if (entry.kind !== "video" || entry.videoId !== videoId) {
+    const depth = entry.kind === "video" ? entry.depth : 0;
+    history.pushState({ ...(history.state && typeof history.state === "object" ? history.state : {}), [PLAYER_HISTORY_KEY]: { kind: "video", videoId, title, depth: depth + 1, scrollY: window.scrollY } }, "", location.href);
+  }
+
+  showPlayer(videoId, title);
+}
+
+function closePlayer() {
+  activePlayerVideoId = "";
+  ui.player.hidden = true;
+  ui.videoFrame.replaceChildren();
+}
+
+window.addEventListener("popstate", (event) => {
+  const entry = playerHistoryEntry(event.state);
+  if (entry?.kind === "video") {
+    showPlayer(entry.videoId, entry.title || "Now playing");
+    requestAnimationFrame(() => {
+      const card = videoCardsById.get(entry.videoId);
+      if (card?.isConnected) card.scrollIntoView({ behavior: "smooth", block: "center" });
+      else window.scrollTo({ top: Number(entry.scrollY) || 0, behavior: "smooth" });
+    });
+  } else if (entry?.kind === "base") {
+    closePlayer();
+    requestAnimationFrame(() => window.scrollTo({ top: Number(entry.scrollY) || 0, behavior: "smooth" }));
+  } else if (activePlayerVideoId) {
+    closePlayer();
+  }
+});
+
+ui.searchForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  activeQuery = ui.query.value.trim();
+  updateHeading();
+  searchVideos();
+});
+
+ui.dateFilterButtons.forEach((button) => button.addEventListener("click", () => {
+  activeRange = button.dataset.range;
+  ui.dateFilterButtons.forEach((candidate) => candidate.classList.toggle("is-active", candidate === button));
+  ui.dateForm.hidden = activeRange !== "custom";
+  updateHeading();
+  if (activeRange !== "custom" && activeQuery) searchVideos();
+}));
+
+ui.viewFilterButtons.forEach((button) => button.addEventListener("click", () => {
+  activeViewFilter = button.dataset.view;
+  ui.viewFilterButtons.forEach((candidate) => candidate.classList.toggle("is-active", candidate === button));
+  ui.viewForm.hidden = activeViewFilter !== "custom";
+  updateHeading();
+  if (activeViewFilter !== "custom" && activeQuery) searchVideos();
+}));
+
+ui.dateForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  customDates = { from: ui.dateFrom.value, to: ui.dateTo.value };
+  if (customDates.from && customDates.to && customDates.from > customDates.to) {
+    showStatus("Check the selected dates", "The start date must be before the end date.", true);
+    return;
+  }
+  updateHeading();
+  if (activeQuery) searchVideos();
+});
+
+ui.viewForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  customViewRange = { min: ui.viewsMin.value, max: ui.viewsMax.value };
+  if (customViewRange.min && customViewRange.max && Number(customViewRange.min) > Number(customViewRange.max)) {
+    showStatus("Check the view range", "The minimum view count must not exceed the maximum.", true);
+    return;
+  }
+  updateHeading();
+  if (activeQuery) searchVideos();
+});
+
+function checkInfiniteScroll() {
+  if (!hasMore || isLoading || ui.loadSentinel.hidden) return;
+  if (ui.loadSentinel.getBoundingClientRect().top <= window.innerHeight + 250) searchVideos({ append: true });
+}
+
+if ("IntersectionObserver" in window) {
+  const loadObserver = new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) checkInfiniteScroll();
+  }, { rootMargin: "250px 0px" });
+  loadObserver.observe(ui.loadSentinel);
+} else {
+  window.addEventListener("scroll", checkInfiniteScroll, { passive: true });
+  window.addEventListener("resize", checkInfiniteScroll, { passive: true });
+}
+
+ui.playerSize.addEventListener("click", () => {
+  const compact = ui.player.classList.toggle("is-compact");
+  ui.playerSize.textContent = compact ? "□" : "−";
+  ui.playerSize.setAttribute("aria-label", compact ? "Expand player" : "Minimize player");
+});
+
+ui.playerClose.addEventListener("click", () => {
+  const entry = playerHistoryEntry();
+  if (entry?.kind === "video" && entry.depth > 0) {
+    closePlayer();
+    history.go(-entry.depth);
+  } else {
+    closePlayer();
+  }
+});
+
+let dragState = null;
+ui.playerBar.addEventListener("pointerdown", (event) => {
+  if (event.target.closest("button, a")) return;
+  const bounds = ui.player.getBoundingClientRect();
+  dragState = { pointerId: event.pointerId, offsetX: event.clientX - bounds.left, offsetY: event.clientY - bounds.top };
+  ui.playerBar.setPointerCapture(event.pointerId);
+});
+ui.playerBar.addEventListener("pointermove", (event) => {
+  if (!dragState || event.pointerId !== dragState.pointerId) return;
+  const maxLeft = Math.max(0, window.innerWidth - ui.player.offsetWidth);
+  const maxTop = Math.max(0, window.innerHeight - ui.player.offsetHeight);
+  ui.player.style.left = `${Math.max(0, Math.min(maxLeft, event.clientX - dragState.offsetX))}px`;
+  ui.player.style.top = `${Math.max(0, Math.min(maxTop, event.clientY - dragState.offsetY))}px`;
+  ui.player.style.right = "auto";
+  ui.player.style.bottom = "auto";
+});
+function stopDragging(event) {
+  if (dragState?.pointerId === event.pointerId) dragState = null;
+}
+ui.playerBar.addEventListener("pointerup", stopDragging);
+ui.playerBar.addEventListener("pointercancel", stopDragging);
+
+function updateTopbarHeight() {
+  const height = document.querySelector(".topbar").getBoundingClientRect().height;
+  document.documentElement.style.setProperty("--topbar-height", `${height}px`);
+}
+updateTopbarHeight();
+window.addEventListener("resize", updateTopbarHeight, { passive: true });
+
+window.addEventListener("scroll", () => {
+  ui.backToTop.hidden = window.scrollY < 350;
+}, { passive: true });
+ui.backToTop.addEventListener("click", () => {
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+});
+
+loadDefaultCustomSearches();
+
+    </script>
+  </body>
+</html>
