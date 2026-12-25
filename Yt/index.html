@@ -60,7 +60,7 @@ main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52
 .custom-search-tools h3 { margin: 0 0 7px; font-size: 14px; }
 .custom-search-links { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .custom-search-links li { display: grid; gap: 5px; padding: 10px; border-radius: 9px; background: #222; }
-.custom-search-action { width: fit-content; border: 0; padding: 0; color: #9ecbff; background: transparent; font: inherit; font-size: 14px; font-weight: 650; text-align: left; }
+.custom-search-action { width: fit-content; border: 0; padding: 0; color: #9ecbff; background: transparent; font: inherit; font-size: 14px; font-weight: 650; text-align: left; text-decoration: none; }
 .custom-search-action:hover { text-decoration: underline; }
 
 .results-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 10px 0 17px; scroll-margin-top: calc(var(--topbar-height) + 12px); }
@@ -352,6 +352,50 @@ function parseDDMMYYYY(value) {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === isoDate ? isoDate : null;
 }
 
+function customPresetUrl(preset) {
+  const formatUrlDate = (value) => {
+    if (!value || value === "today") return value || "";
+    const [year, month, day] = value.split("-");
+    return `${day}-${month}-${year}`;
+  };
+  const url = new URL(location.href);
+  const params = new URLSearchParams({
+    query_name: preset.label,
+    query: preset.query,
+    start_date: formatUrlDate(preset.startDate),
+    end_date: formatUrlDate(preset.endDate),
+    min_views: preset.minViews || "",
+    max_views: preset.maxViews || "",
+  });
+  url.search = params.toString();
+  url.hash = "";
+  return url.href;
+}
+
+function customPresetFromUrl() {
+  const params = new URLSearchParams(location.search);
+  if (!params.has("query")) return null;
+
+  const label = params.get("query_name") || "Custom search";
+  const query = (params.get("query") || "").trim();
+  const startDate = parseDDMMYYYY(params.get("start_date"));
+  const endDate = parseDDMMYYYY(params.get("end_date"));
+  const minViews = params.get("min_views") || "";
+  const maxViews = params.get("max_views") || "";
+  const validViews = (value) => !value || (/^\d+$/.test(value) && Number.isSafeInteger(Number(value)));
+  const usesToday = startDate === "today" || endDate === "today";
+  const invalidTodayRange = usesToday && (startDate !== "today" || endDate !== "today");
+
+  if (!query || startDate === null || endDate === null || invalidTodayRange
+    || (!usesToday && startDate && endDate && startDate > endDate)
+    || !validViews(minViews) || !validViews(maxViews)
+    || (minViews && maxViews && Number(minViews) > Number(maxViews))) {
+    showStatus("Invalid custom search link", "Check the query, date range, and view limits in the link.", true);
+    return null;
+  }
+  return { label, query, startDate, endDate, minViews, maxViews };
+}
+
 function parseCustomSearchFile(contents) {
   const text = contents.replace(/^\uFEFF/, "").replace(/^\s*#.*$/gm, "");
   const presets = [];
@@ -405,11 +449,10 @@ function renderCustomSearchPresets() {
   ui.customSearchStatus.textContent = `${customSearchPresets.length} saved search${customSearchPresets.length === 1 ? "" : "es"} loaded.${invalidMessage}`;
   for (const preset of customSearchPresets) {
     const item = document.createElement("li");
-    const action = document.createElement("button");
-    action.type = "button";
+    const action = document.createElement("a");
     action.className = "custom-search-action";
     action.textContent = preset.label;
-    action.addEventListener("click", () => runCustomSearchPreset(preset));
+    action.href = customPresetUrl(preset);
     item.append(action);
     ui.customSearchLinks.append(item);
   }
@@ -736,6 +779,11 @@ ui.backToTop.addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
 });
 
+const linkedPreset = customPresetFromUrl();
+if (linkedPreset) {
+  document.querySelector(".search-options").open = true;
+  runCustomSearchPreset(linkedPreset);
+}
 loadDefaultCustomSearches();
 
     </script>
