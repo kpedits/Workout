@@ -8,6 +8,6 @@ Publish `index.html` and `custom-websites.txt` together with GitHub Pages or ano
 
 Each preset in `custom-websites.txt` is a brace-delimited block with `query_name`, `query`, optional `start_date` and `end_date` in `DD-MM-YYYY` or `DD-MM-YYYY HH:mm` (local time; set both to `today` for Today), optional `Min_views` and `Max_views`, and optional `include_channels` / `exclude_channels`. Date-only bounds cover the full day. Channel lists accept names, `@handles`, or channel IDs separated by commas or `|`; excluded channels take precedence. Missing dates mean any time; missing view limits mean any views. Preset links include all these values in their URL and apply them when opened.
 
-Quick date filters include Today, 1/6/12 hours, 1/2/3/7 days, 1/6 months, and 1 year. Selecting Custom range pre-fills the range from two years ago through the current local date and time.
+Quick date filters include 1/6/12 hours, 1/2/3/7 days, 1/6 months, and 1 year. Selecting Custom range pre-fills the range from two years ago through the current local date and time.
 
 Search results come from `https://yt.chocolatemoo53.com`; public search instances may change availability or browser access. YouTube may block embedded playback from a local `file://` page, so use HTTPS hosting or open the video directly on YouTube. Some videos also disallow embedding.

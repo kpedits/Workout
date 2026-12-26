@@ -123,7 +123,7 @@ main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52
   </head>
   <body>
     <header class="topbar">
-      <a class="brand" href="#" aria-label="Yt Browse home">
+      <a class="brand" href="./" aria-label="Yt Browse home">
         <span class="brand-mark" aria-hidden="true">▶</span>
         <span>Yt <strong>Browse</strong></span>
       </a>
@@ -147,7 +147,6 @@ main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52
           <span class="filter-label">Date</span>
           <div class="filter-tabs" role="group" aria-label="Upload date range">
             <button class="filter-chip date-filter-chip is-active" type="button" data-range="any">Any time</button>
-            <button class="filter-chip date-filter-chip" type="button" data-range="today">Today</button>
             <button class="filter-chip date-filter-chip" type="button" data-range="1h" title="Last 1 hour">1hr</button>
             <button class="filter-chip date-filter-chip" type="button" data-range="6h" title="Last 6 hours">6hr</button>
             <button class="filter-chip date-filter-chip" type="button" data-range="12h" title="Last 12 hours">12hr</button>
@@ -225,6 +224,8 @@ main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52
     <script>
 const DEFAULT_INSTANCE = "https://yt.chocolatemoo53.com";
 const ui = {
+  brand: document.querySelector(".brand"),
+  searchOptions: document.querySelector(".search-options"),
   searchForm: document.querySelector("#search-form"),
   query: document.querySelector("#query"),
   dateForm: document.querySelector("#date-form"),
@@ -901,6 +902,45 @@ window.addEventListener("scroll", () => {
 ui.backToTop.addEventListener("click", () => {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+});
+
+ui.brand.addEventListener("click", (event) => {
+  event.preventDefault();
+  requestId += 1;
+  isLoading = false;
+  hasMore = false;
+  pendingFirstResultScroll = false;
+  activeQuery = "";
+  activeRange = "any";
+  activeViewFilter = "any";
+  customDates = { from: "", to: "" };
+  customViewRange = { min: "", max: "" };
+  activeIncludeChannels = [];
+  activeExcludeChannels = [];
+
+  ui.query.value = "";
+  ui.dateFrom.value = "";
+  ui.dateTo.value = "";
+  ui.viewsMin.value = "";
+  ui.viewsMax.value = "";
+  ui.channelsInclude.value = "";
+  ui.channelsExclude.value = "";
+  ui.dateForm.hidden = true;
+  ui.viewForm.hidden = true;
+  ui.dateFilterButtons.forEach((button) => button.classList.toggle("is-active", button.dataset.range === "any"));
+  ui.viewFilterButtons.forEach((button) => button.classList.toggle("is-active", button.dataset.view === "any"));
+  ui.searchOptions.open = false;
+  ui.results.replaceChildren();
+  ui.resultCount.textContent = "";
+  ui.loadSentinel.hidden = true;
+  ui.resultsTitle.textContent = "Discover videos";
+  displayedIds.clear();
+  videoCardsById.clear();
+  closePlayer();
+  history.replaceState(null, "", new URL("./", location.href));
+  showStatus("Search YouTube your way", "Search for a video, then filter by upload date and view count. Your mini-player stays on this page while you browse.");
+  ui.backToTop.hidden = true;
+  window.scrollTo({ top: 0, behavior: "auto" });
 });
 
 const linkedPreset = customPresetFromUrl();
