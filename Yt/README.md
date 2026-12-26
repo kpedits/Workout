@@ -1,6 +1,6 @@
 # Yt Browse
 
-A mobile-friendly YouTube browser with upload-date, view-count, duration, and channel filters, automatic loading while scrolling, a back-to-top button, and a draggable embedded mini-player. Search results use regular video cards and play in the mini-player. The Shorts button beside the app name opens YouTube's Shorts page in the same tab. Search uses an Invidious-compatible instance and does not need an API key.
+A mobile-friendly YouTube browser with upload-date, view-count, duration, and channel filters, automatic loading while scrolling, a back-to-top button, and a draggable embedded mini-player. Search results use regular video cards; results whose description contains `#shorts` open on YouTube's native Shorts page, while other results play in the mini-player. The Shorts button beside the app name opens YouTube's Shorts page in the same tab. Search uses an Invidious-compatible instance and does not need an API key.
 
 ## Run it
 
