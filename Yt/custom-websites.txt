@@ -5,6 +5,7 @@
 # start_date / end_date: DD-MM-YYYY or DD-MM-YYYY HH:mm in your local time
 # Date-only start dates mean 00:00; date-only end dates mean 23:59. Use both as "today" for Today; omit for any time.
 # Min_views / Max_views: omit or leave blank for any view count
+# max_duration: optional maximum video length; use 1M, 3M, 5M, 10M, 1H, 3H, 5H, or 10H
 # include_channels / exclude_channels: optional comma- or |-separated channel names, @handles, or channel IDs
 # include_shorts: true (default) to include Shorts; false to hide Shorts/short videos
 # A channel listed in exclude_channels is filtered out even if it is also included.
