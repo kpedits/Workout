@@ -149,7 +149,7 @@ main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52
         <div class="filter-group">
           <span class="filter-label">Date</span>
           <div class="filter-tabs" role="group" aria-label="Upload date range">
-            <button class="filter-chip date-filter-chip is-active" type="button" data-range="any">Any time</button>
+            <button class="filter-chip date-filter-chip is-active" type="button" data-range="any">Any</button>
             <button class="filter-chip date-filter-chip" type="button" data-range="1h" title="Last 1 hour">1hr</button>
             <button class="filter-chip date-filter-chip" type="button" data-range="6h" title="Last 6 hours">6hr</button>
             <button class="filter-chip date-filter-chip" type="button" data-range="12h" title="Last 12 hours">12hr</button>
@@ -179,15 +179,18 @@ main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52
         <div class="filter-group">
           <span class="filter-label">Duration</span>
           <div class="filter-tabs" role="group" aria-label="Maximum video duration">
-            <button class="filter-chip duration-filter-chip is-active" type="button" data-duration="any" title="Any video duration">Any</button>
+            <button class="filter-chip duration-filter-chip" type="button" data-duration="any" title="Any video duration">Any</button>
+            <button class="filter-chip duration-filter-chip" type="button" data-duration="30" title="Videos up to 30 seconds">30S</button>
             <button class="filter-chip duration-filter-chip" type="button" data-duration="60" title="Videos up to 1 minute">1M</button>
             <button class="filter-chip duration-filter-chip" type="button" data-duration="180" title="Videos up to 3 minutes">3M</button>
             <button class="filter-chip duration-filter-chip" type="button" data-duration="300" title="Videos up to 5 minutes">5M</button>
             <button class="filter-chip duration-filter-chip" type="button" data-duration="600" title="Videos up to 10 minutes">10M</button>
             <button class="filter-chip duration-filter-chip" type="button" data-duration="3600" title="Videos up to 1 hour">1H</button>
             <button class="filter-chip duration-filter-chip" type="button" data-duration="10800" title="Videos up to 3 hours">3H</button>
+            <button class="filter-chip duration-filter-chip is-active" type="button" data-duration="14400" title="Videos up to 4 hours">4H</button>
             <button class="filter-chip duration-filter-chip" type="button" data-duration="18000" title="Videos up to 5 hours">5H</button>
             <button class="filter-chip duration-filter-chip" type="button" data-duration="36000" title="Videos up to 10 hours">10H</button>
+            <button class="filter-chip duration-filter-chip" type="button" data-duration="custom" title="Set a custom duration range">Range</button>
           </div>
         </div>
         <div class="filter-group">
@@ -203,6 +206,11 @@ main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52
           <label>Min views <input id="views-min" type="number" min="0" step="1" inputmode="numeric" placeholder="0" /></label>
           <label>Max views <input id="views-max" type="number" min="0" step="1" inputmode="numeric" placeholder="No limit" /></label>
           <button type="submit">Apply</button>
+        </form>
+        <form id="duration-form" class="date-form filter-form" hidden>
+          <label>Min duration <input id="duration-min" type="text" inputmode="numeric" placeholder="HH:MM:SS" aria-label="Minimum duration in hours, minutes, and seconds" /></label>
+          <label>Max duration <input id="duration-max" type="text" inputmode="numeric" placeholder="HH:MM:SS" aria-label="Maximum duration in hours, minutes, and seconds" /></label>
+          <button type="submit">Apply duration</button>
         </form>
         <form id="channel-form" class="date-form channel-form">
           <label>Include channels <input id="channels-include" type="text" placeholder="Names, @handles, or IDs" /></label>
@@ -258,6 +266,9 @@ const ui = {
   viewForm: document.querySelector("#view-form"),
   viewsMin: document.querySelector("#views-min"),
   viewsMax: document.querySelector("#views-max"),
+  durationForm: document.querySelector("#duration-form"),
+  durationMin: document.querySelector("#duration-min"),
+  durationMax: document.querySelector("#duration-max"),
   includeShorts: document.querySelector("#include-shorts"),
   channelForm: document.querySelector("#channel-form"),
   channelsInclude: document.querySelector("#channels-include"),
@@ -281,10 +292,11 @@ const ui = {
 
 let activeRange = "any";
 let activeViewFilter = "any";
-let activeMaxDuration = "any";
+let activeMaxDuration = "14400";
 let activeQuery = "";
 let customDates = { from: "", to: "" };
 let customViewRange = { min: "", max: "" };
+let customDurationRange = { min: "00:00:00", max: "04:00:00" };
 let activeIncludeChannels = [];
 let activeExcludeChannels = [];
 let activeIncludeShorts = true;
@@ -297,12 +309,14 @@ let customSearchPresets = [];
 let invalidCustomSearchCount = 0;
 let customSearchLoadAttempted = false;
 const PLAYER_HISTORY_KEY = "__ytBrowsePlayer";
-const DURATION_FILTER_VALUES = new Set(["any", "60", "180", "300", "600", "3600", "10800", "18000", "36000"]);
-const DURATION_FILTER_ALIASES = new Map([["1m", "60"], ["3m", "180"], ["5m", "300"], ["10m", "600"], ["1h", "3600"], ["3h", "10800"], ["5h", "18000"], ["10h", "36000"]]);
+const DURATION_FILTER_VALUES = new Set(["any", "custom", "30", "60", "180", "300", "600", "3600", "10800", "14400", "18000", "36000"]);
+const DURATION_FILTER_ALIASES = new Map([["30s", "30"], ["1m", "60"], ["3m", "180"], ["5m", "300"], ["10m", "600"], ["1h", "3600"], ["3h", "10800"], ["4h", "14400"], ["5h", "18000"], ["10h", "36000"]]);
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 let activePlayerVideoId = "";
 const videoCardsById = new Map();
 let pendingFirstResultScroll = false;
+ui.durationMin.value = customDurationRange.min;
+ui.durationMax.value = customDurationRange.max;
 
 function showStatus(title, message, isError = false) {
   ui.status.hidden = false;
@@ -395,7 +409,13 @@ function passesViewFilter(item) {
 function passesDurationFilter(item) {
   if (activeMaxDuration === "any") return true;
   const duration = videoDurationSeconds(item);
-  return duration !== null && duration <= Number(activeMaxDuration);
+  if (duration === null) return false;
+  if (activeMaxDuration === "custom") {
+    const minimum = parseDurationInput(customDurationRange.min);
+    const maximum = parseDurationInput(customDurationRange.max);
+    return (minimum === null || duration >= minimum) && (maximum === null || duration <= maximum);
+  }
+  return duration <= Number(activeMaxDuration);
 }
 
 function parseChannelList(value) {
@@ -532,6 +552,23 @@ function normalizeDurationLimit(value) {
   return DURATION_FILTER_ALIASES.get(text) || (DURATION_FILTER_VALUES.has(text) ? text : null);
 }
 
+function parseDurationInput(value) {
+  const text = String(value || "").trim();
+  if (!text) return null;
+  const match = text.match(/^(\d{1,}):([0-5]\d):([0-5]\d)$/);
+  if (!match) return NaN;
+  const hours = Number(match[1]);
+  if (!Number.isSafeInteger(hours)) return NaN;
+  return hours * 3600 + Number(match[2]) * 60 + Number(match[3]);
+}
+
+function validDurationRange(minimumText, maximumText) {
+  const minimum = parseDurationInput(minimumText);
+  const maximum = parseDurationInput(maximumText);
+  if (Number.isNaN(minimum) || Number.isNaN(maximum)) return false;
+  return minimum === null || maximum === null || minimum <= maximum;
+}
+
 function customPresetUrl(preset) {
   const formatUrlDate = (value) => {
     if (!value || value === "today") return value || "";
@@ -547,7 +584,9 @@ function customPresetUrl(preset) {
     end_date: formatUrlDate(preset.endDate),
     min_views: preset.minViews || "",
     max_views: preset.maxViews || "",
-    max_duration: preset.maxDuration || "any",
+    max_duration: preset.maxDuration || "14400",
+    duration_min: preset.durationMin || "",
+    duration_max: preset.durationMax || "",
     include_channels: (preset.includeChannels || []).join("|"),
     exclude_channels: (preset.excludeChannels || []).join("|"),
     include_shorts: String(preset.includeShorts !== false),
@@ -567,7 +606,9 @@ function customPresetFromUrl() {
   const endDate = parsePresetDateTime(params.get("end_date"), true);
   const minViews = params.get("min_views") || "";
   const maxViews = params.get("max_views") || "";
-  const maxDuration = normalizeDurationLimit(params.get("max_duration"));
+  const maxDuration = normalizeDurationLimit(params.get("max_duration") || "4h");
+  const durationMin = params.get("duration_min") || (maxDuration === "custom" ? "00:00:00" : "");
+  const durationMax = params.get("duration_max") || (maxDuration === "custom" ? "04:00:00" : "");
   const includeChannels = parseChannelList(params.get("include_channels"));
   const excludeChannels = parseChannelList(params.get("exclude_channels"));
   const includeShortsValue = params.get("include_shorts");
@@ -579,11 +620,12 @@ function customPresetFromUrl() {
   if (!query || startDate === null || endDate === null || invalidTodayRange
     || (!usesToday && startDate && endDate && startDate > endDate)
     || !validViews(minViews) || !validViews(maxViews) || maxDuration === null
+    || !validDurationRange(durationMin, durationMax)
     || (minViews && maxViews && Number(minViews) > Number(maxViews))) {
     showStatus("Invalid custom search link", "Check the query, date range, and view limits in the link.", true);
     return null;
   }
-  return { label, query, startDate, endDate, minViews, maxViews, maxDuration, includeChannels, excludeChannels, includeShorts };
+  return { label, query, startDate, endDate, minViews, maxViews, maxDuration, durationMin, durationMax, includeChannels, excludeChannels, includeShorts };
 }
 
 function parseCustomSearchFile(contents) {
@@ -597,7 +639,7 @@ function parseCustomSearchFile(contents) {
       const colon = trimmed.indexOf(":");
       if (colon < 1) continue;
       const key = trimmed.slice(0, colon).trim().toLowerCase();
-      if (["query_name", "query", "start_date", "end_date", "min_views", "max_views", "max_duration", "include_channels", "exclude_channels", "include_shorts"].includes(key)) {
+      if (["query_name", "query", "start_date", "end_date", "min_views", "max_views", "max_duration", "duration_min", "duration_max", "include_channels", "exclude_channels", "include_shorts"].includes(key)) {
         fields[key] = trimmed.slice(colon + 1).trim();
       }
     }
@@ -607,7 +649,9 @@ function parseCustomSearchFile(contents) {
     const endDate = parsePresetDateTime(fields.end_date, true);
     const minViews = fields.min_views || "";
     const maxViews = fields.max_views || "";
-    const maxDuration = normalizeDurationLimit(fields.max_duration);
+    const maxDuration = normalizeDurationLimit(fields.max_duration || "4h");
+    const durationMin = fields.duration_min || (maxDuration === "custom" ? "00:00:00" : "");
+    const durationMax = fields.duration_max || (maxDuration === "custom" ? "04:00:00" : "");
     const includeShortsValue = fields.include_shorts;
     const validShortsValue = includeShortsValue == null || /^(true|false|yes|no|1|0|on|off)$/i.test(includeShortsValue);
     const includeShorts = includeShortsValue == null || !/^(false|no|0|off)$/i.test(includeShortsValue);
@@ -616,7 +660,7 @@ function parseCustomSearchFile(contents) {
     const invalidTodayRange = usesToday && (startDate !== "today" || endDate !== "today");
     if (!fields.query_name || !query || startDate === null || endDate === null || invalidTodayRange
       || (!usesToday && startDate && endDate && startDate > endDate)
-      || !validViews(minViews) || !validViews(maxViews) || maxDuration === null || !validShortsValue
+      || !validViews(minViews) || !validViews(maxViews) || maxDuration === null || !validDurationRange(durationMin, durationMax) || !validShortsValue
       || (minViews && maxViews && Number(minViews) > Number(maxViews))) {
       invalidCount += 1;
       continue;
@@ -629,6 +673,8 @@ function parseCustomSearchFile(contents) {
       minViews,
       maxViews,
       maxDuration,
+      durationMin,
+      durationMax,
       includeChannels: parseChannelList(fields.include_channels),
       excludeChannels: parseChannelList(fields.exclude_channels),
       includeShorts,
@@ -674,8 +720,12 @@ function runCustomSearchPreset(preset) {
   ui.viewsMax.value = preset.maxViews;
   ui.viewForm.hidden = activeViewFilter !== "custom";
   ui.viewFilterButtons.forEach((button) => button.classList.toggle("is-active", button.dataset.view === activeViewFilter));
-  activeMaxDuration = preset.maxDuration || "any";
+  activeMaxDuration = preset.maxDuration || "14400";
   ui.durationFilterButtons.forEach((button) => button.classList.toggle("is-active", button.dataset.duration === activeMaxDuration));
+  customDurationRange = { min: preset.durationMin || "00:00:00", max: preset.durationMax || "04:00:00" };
+  ui.durationMin.value = customDurationRange.min;
+  ui.durationMax.value = customDurationRange.max;
+  ui.durationForm.hidden = activeMaxDuration !== "custom";
   activeIncludeChannels = preset.includeChannels || [];
   activeExcludeChannels = preset.excludeChannels || [];
   activeIncludeShorts = preset.includeShorts !== false;
@@ -926,9 +976,25 @@ ui.viewFilterButtons.forEach((button) => button.addEventListener("click", () => 
 ui.durationFilterButtons.forEach((button) => button.addEventListener("click", () => {
   activeMaxDuration = button.dataset.duration;
   ui.durationFilterButtons.forEach((candidate) => candidate.classList.toggle("is-active", candidate === button));
+  ui.durationForm.hidden = activeMaxDuration !== "custom";
   updateHeading();
   if (activeQuery) searchVideos();
 }));
+
+ui.durationForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const min = ui.durationMin.value.trim();
+  const max = ui.durationMax.value.trim();
+  if (!validDurationRange(min, max)) {
+    showStatus("Check the duration range", "Use HH:MM:SS (for example, 00:30:00) and keep the minimum at or below the maximum.", true);
+    return;
+  }
+  customDurationRange = { min, max };
+  activeMaxDuration = "custom";
+  ui.durationFilterButtons.forEach((button) => button.classList.toggle("is-active", button.dataset.duration === "custom"));
+  updateHeading();
+  if (activeQuery) searchVideos();
+});
 
 ui.dateForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -1042,9 +1108,10 @@ ui.brand.addEventListener("click", (event) => {
   activeQuery = "";
   activeRange = "any";
   activeViewFilter = "any";
-  activeMaxDuration = "any";
+  activeMaxDuration = "14400";
   customDates = { from: "", to: "" };
   customViewRange = { min: "", max: "" };
+  customDurationRange = { min: "00:00:00", max: "04:00:00" };
   activeIncludeChannels = [];
   activeExcludeChannels = [];
   activeIncludeShorts = true;
@@ -1054,6 +1121,8 @@ ui.brand.addEventListener("click", (event) => {
   ui.dateTo.value = "";
   ui.viewsMin.value = "";
   ui.viewsMax.value = "";
+  ui.durationMin.value = customDurationRange.min;
+  ui.durationMax.value = customDurationRange.max;
   ui.channelsInclude.value = "";
   ui.channelsExclude.value = "";
   ui.includeShorts.checked = true;
@@ -1061,7 +1130,8 @@ ui.brand.addEventListener("click", (event) => {
   ui.viewForm.hidden = true;
   ui.dateFilterButtons.forEach((button) => button.classList.toggle("is-active", button.dataset.range === "any"));
   ui.viewFilterButtons.forEach((button) => button.classList.toggle("is-active", button.dataset.view === "any"));
-  ui.durationFilterButtons.forEach((button) => button.classList.toggle("is-active", button.dataset.duration === "any"));
+  ui.durationFilterButtons.forEach((button) => button.classList.toggle("is-active", button.dataset.duration === "14400"));
+  ui.durationForm.hidden = true;
   ui.searchOptions.open = false;
   ui.results.replaceChildren();
   ui.resultCount.textContent = "";
