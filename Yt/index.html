@@ -415,12 +415,12 @@ function passesChannelFilter(item) {
 }
 
 function isShortVideo(item) {
-  if (["shortvideo", "short_video", "shorts"].includes(String(item.type || "").toLowerCase())) return true;
+  if (["short", "shortvideo", "short_video", "shorts"].includes(String(item.type || "").toLowerCase())) return true;
   const explicitFlag = item.isShort ?? item.isShorts ?? item.is_short;
   if (typeof explicitFlag === "boolean") return explicitFlag;
   if (typeof explicitFlag === "string" && /^(true|false)$/i.test(explicitFlag)) return explicitFlag.toLowerCase() === "true";
   if (/#shorts\b/i.test(`${item.title || ""} ${item.description || ""}`)) return true;
-  const duration = Number(item.lengthSeconds ?? item.durationSeconds ?? item.duration);
+  const duration = videoDurationSeconds(item);
   return Number.isFinite(duration) && duration > 0 && duration <= 180;
 }
 
@@ -428,7 +428,7 @@ function formatViewCount(count) {
   return count === null ? "" : `${new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(count)} views`;
 }
 
-function formatVideoDuration(item) {
+function videoDurationSeconds(item) {
   let rawDuration = item.lengthSeconds ?? item.durationSeconds ?? item.duration
     ?? item.lengthText ?? item.durationText;
   if (rawDuration && typeof rawDuration === "object") {
@@ -438,12 +438,17 @@ function formatVideoDuration(item) {
   if (typeof rawDuration === "string" && rawDuration.includes(":")) {
     const parts = rawDuration.trim().split(":").map(Number);
     if (parts.length < 2 || parts.length > 3 || parts.some((part) => !Number.isInteger(part) || part < 0)
-      || parts.slice(1).some((part) => part >= 60)) return "";
+      || parts.slice(1).some((part) => part >= 60)) return null;
     seconds = parts.reduce((total, part) => total * 60 + part, 0);
   } else {
     seconds = typeof rawDuration === "number" ? rawDuration : Number(rawDuration);
   }
-  if (!Number.isFinite(seconds) || seconds <= 0) return "";
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+}
+
+function formatVideoDuration(item) {
+  const seconds = videoDurationSeconds(item);
+  if (seconds === null) return "";
   const total = Math.floor(seconds);
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
@@ -727,14 +732,17 @@ async function searchVideos({ append = false, scrollToFirstResult = false } = {}
   ui.status.querySelector(".status-icon").textContent = "…";
 
   try {
-    const alreadySearchingShorts = /(?:^|\s)#shorts\b/i.test(activeQuery);
-    const shortsQuery = activeIncludeShorts && !alreadySearchingShorts ? `${activeQuery} #shorts` : "";
-    const [regularResults, shortsResults] = await Promise.all([
+    const alreadySearchingShorts = /(?:^|\s)#?shorts\b/i.test(activeQuery);
+    const shortsQueries = activeIncludeShorts && !alreadySearchingShorts
+      ? [`${activeQuery} #shorts`, `${activeQuery} shorts`]
+      : [];
+    const [regularResults, ...shortsResultSets] = await Promise.all([
       fetchVideoSearch(activeQuery, pageNumber),
-      shortsQuery ? fetchVideoSearch(shortsQuery, pageNumber).catch(() => []) : Promise.resolve([]),
+      ...shortsQueries.map((query) => fetchVideoSearch(query, pageNumber).catch(() => [])),
     ]);
     if (thisRequest !== requestId) return;
     const resultsById = new Map();
+    const shortsResults = shortsResultSets.flat();
     for (const item of [...regularResults, ...shortsResults]) {
       if (!item.videoId) continue;
       const existing = resultsById.get(item.videoId);
@@ -746,7 +754,7 @@ async function searchVideos({ append = false, scrollToFirstResult = false } = {}
     let addedThisPage = 0;
     for (const item of data) {
       const resultType = String(item.type || "").toLowerCase();
-      if (!item.videoId || (resultType && !["video", "shortvideo", "short_video", "shorts"].includes(resultType)) || displayedIds.has(item.videoId)) continue;
+      if (!item.videoId || (resultType && !["video", "short", "shortvideo", "short_video", "shorts"].includes(resultType)) || displayedIds.has(item.videoId)) continue;
       if (!passesDateRange(item) || !passesViewFilter(item) || !passesChannelFilter(item)
         || (!activeIncludeShorts && isShortVideo(item))) continue;
       displayedIds.add(item.videoId);
