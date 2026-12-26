@@ -25,10 +25,13 @@ button, input { font: inherit; }
 button { color: inherit; cursor: pointer; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
-.topbar { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 200px minmax(160px, 680px); justify-content: space-between; align-items: center; gap: 22px; padding: 11px clamp(15px, 4vw, 52px); background: rgb(15 15 15 / 95%); border-bottom: 1px solid #282828; backdrop-filter: blur(14px); }
+.topbar { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 250px minmax(160px, 680px); justify-content: space-between; align-items: center; gap: 22px; padding: 11px clamp(15px, 4vw, 52px); background: rgb(15 15 15 / 95%); border-bottom: 1px solid #282828; backdrop-filter: blur(14px); }
+.brand-nav { display: flex; align-items: center; gap: 15px; }
 .brand { display: inline-flex; align-items: center; gap: 9px; color: inherit; text-decoration: none; font-size: 19px; letter-spacing: -.5px; white-space: nowrap; }
 .brand strong { font-weight: 750; }
 .brand-mark { display: grid; place-items: center; width: 32px; height: 23px; padding-left: 2px; border-radius: 7px; color: white; background: var(--accent); font-size: 13px; }
+.shorts-link { padding: 8px 13px; border: 1px solid #484848; border-radius: 20px; color: #fff; background: #272727; font-size: 13px; font-weight: 650; text-decoration: none; white-space: nowrap; }
+.shorts-link:hover { background: #414141; }
 .search-form { display: flex; width: 100%; height: 42px; overflow: hidden; border: 1px solid #383838; border-radius: 24px; background: #121212; }
 .search-form:focus-within { border-color: #606060; }
 .search-form input { flex: 1; min-width: 0; padding: 0 18px; border: 0; outline: 0; color: #fff; background: transparent; }
@@ -43,8 +46,6 @@ main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52
 .filters { padding: 7px 0 14px; background: #0f0f0f; }
 .filter-group { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 4px; }
 .filter-label { color: var(--muted); font-size: 12px; }
-.shorts-toggle { display: inline-flex; align-items: center; gap: 8px; color: #eee; font-size: 13px; }
-.shorts-toggle input { accent-color: var(--accent); }
 .filter-tabs { display: flex; gap: 9px; overflow-x: auto; padding: 2px 1px 7px; scrollbar-width: none; }
 .filter-tabs::-webkit-scrollbar { display: none; }
 .filter-chip { flex: 0 0 auto; padding: 9px 13px; border: 0; border-radius: 9px; color: #eee; background: #272727; font-size: 13px; white-space: nowrap; }
@@ -70,15 +71,12 @@ main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52
 .result-count { color: var(--muted); font-size: 12px; }
 .results-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 17px; }
 .video-card { min-width: 0; cursor: pointer; scroll-margin-top: calc(var(--topbar-height) + 14px); }
-.video-card.is-shorts { justify-self: center; width: min(100%, 250px); }
 .thumbnail-wrap { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 12px; background: #222; }
-.video-card.is-shorts .thumbnail-wrap { aspect-ratio: 9 / 16; border-radius: 14px; }
 .thumbnail { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .2s ease; }
 .video-card:hover .thumbnail { transform: scale(1.025); }
 .play-badge { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / 0%); transition: background .2s; }
 .play-badge::after { content: "▶"; display: grid; place-items: center; width: 52px; height: 52px; padding-left: 3px; border-radius: 50%; color: white; background: rgb(0 0 0 / 65%); opacity: 0; transition: opacity .2s; }
 .video-duration { position: absolute; right: 8px; bottom: 8px; padding: 3px 5px; border-radius: 4px; color: #fff; background: rgb(0 0 0 / 82%); font-size: 12px; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.shorts-label { position: absolute; top: 8px; left: 8px; padding: 4px 7px; border-radius: 5px; color: #fff; background: rgb(0 0 0 / 78%); font-size: 10px; font-weight: 750; letter-spacing: .04em; }
 .video-card:hover .play-badge { background: rgb(0 0 0 / 15%); }
 .video-card:hover .play-badge::after { opacity: 1; }
 .video-info { display: flex; gap: 11px; padding: 11px 2px 0; }
@@ -105,22 +103,10 @@ main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52
 .player-actions button { display: grid; place-items: center; width: 29px; height: 29px; border: 0; border-radius: 7px; color: #ddd; background: transparent; font-size: 20px; }
 .player-actions button:hover, .player-actions a:hover { background: #333; }
 .player-actions a { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 7px; color: #ddd; text-decoration: none; font-size: 17px; }
-.short-nav { display: none !important; }
-.player.is-shorts .short-nav { display: grid !important; }
-.player.is-shorts .short-nav:disabled { opacity: .35; }
-.player.is-shorts .short-nav { width: 36px; height: 36px; border-radius: 50%; background: rgb(30 30 30 / 78%); font-size: 22px; }
 .video-frame { aspect-ratio: 16 / 9; background: #000; }
 .video-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
 .player.is-compact { width: min(225px, calc(100vw - 32px)); }
 .player.is-compact .player-bar { min-height: 35px; }
-.player.is-shorts { inset: 0; width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; background: #000; }
-.player.is-shorts .player-bar { position: absolute; z-index: 1; top: env(safe-area-inset-top); right: 0; left: 0; background: linear-gradient(#0009, transparent); touch-action: pan-y; }
-.player.is-shorts .video-frame { display: grid; width: 100%; height: 100%; place-items: center; aspect-ratio: auto; }
-.player.is-shorts .video-frame iframe { width: min(100vw, 56.25vh); height: min(100vh, 177.78vw); width: min(100vw, 56.25dvh); height: min(100dvh, 177.78vw); max-width: 100vw; max-height: 100%; aspect-ratio: 9 / 16; }
-.player.is-shorts.is-compact { inset: auto max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) auto; width: min(225px, calc(100vw - 32px)); height: auto; border: 1px solid #414141; border-radius: 13px; }
-.player.is-shorts.is-compact .player-bar { position: relative; top: auto; background: #161616; }
-.player.is-shorts.is-compact .video-frame { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; }
-.player.is-shorts.is-compact .video-frame iframe { width: 100%; height: auto; max-height: none; aspect-ratio: 9 / 16; }
 
 @media (max-width: 900px) { .results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 13px; } }
 @media (max-width: 600px) {
@@ -141,10 +127,13 @@ main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52
   </head>
   <body>
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Yt Browse home">
+      <div class="brand-nav">
+        <a class="brand" href="./" aria-label="Yt Browse home">
         <span class="brand-mark" aria-hidden="true">▶</span>
-        <span>Yt <strong>Browse</strong></span>
-      </a>
+          <span>Yt <strong>Browse</strong></span>
+        </a>
+        <a class="shorts-link" href="https://www.youtube.com/shorts/" aria-label="Open YouTube Shorts">Shorts</a>
+      </div>
       <form id="search-form" class="search-form" role="search">
         <label class="sr-only" for="query">Search videos</label>
         <input id="query" name="query" type="search" placeholder="Search YouTube videos" autocomplete="off" required />
@@ -208,10 +197,6 @@ main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52
             <button class="filter-chip duration-filter-chip" type="button" data-duration="custom" title="Set a custom duration range">Range</button>
           </div>
         </div>
-        <div class="filter-group">
-          <span class="filter-label">Shorts</span>
-          <label class="shorts-toggle"><input id="include-shorts" type="checkbox" checked /> Include Shorts</label>
-        </div>
         <form id="date-form" class="date-form filter-form" hidden>
           <label>From <input id="date-from" type="datetime-local" /></label>
           <label>To <input id="date-to" type="datetime-local" /></label>
@@ -255,8 +240,6 @@ main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52
       <div id="player-bar" class="player-bar">
         <span id="player-title" class="player-title">Now playing</span>
         <div class="player-actions">
-          <button id="player-next-short" class="short-nav" type="button" aria-label="Next Short" title="Next Short">↑</button>
-          <button id="player-previous-short" class="short-nav" type="button" aria-label="Previous Short" title="Previous Short">↓</button>
           <a id="player-open" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" aria-label="Open video on YouTube" title="Open on YouTube">↗</a>
           <button id="player-size" type="button" aria-label="Minimize player" title="Minimize">−</button>
           <button id="player-close" type="button" aria-label="Close player" title="Close">×</button>
@@ -286,7 +269,6 @@ const ui = {
   durationForm: document.querySelector("#duration-form"),
   durationMin: document.querySelector("#duration-min"),
   durationMax: document.querySelector("#duration-max"),
-  includeShorts: document.querySelector("#include-shorts"),
   channelForm: document.querySelector("#channel-form"),
   channelsInclude: document.querySelector("#channels-include"),
   channelsExclude: document.querySelector("#channels-exclude"),
@@ -301,8 +283,6 @@ const ui = {
   playerBar: document.querySelector("#player-bar"),
   playerTitle: document.querySelector("#player-title"),
   playerOpen: document.querySelector("#player-open"),
-  nextShort: document.querySelector("#player-next-short"),
-  previousShort: document.querySelector("#player-previous-short"),
   videoFrame: document.querySelector("#video-frame"),
   playerSize: document.querySelector("#player-size"),
   playerClose: document.querySelector("#player-close"),
@@ -318,7 +298,6 @@ let customViewRange = { min: "", max: "" };
 let customDurationRange = { min: "00:00:00", max: "04:00:00" };
 let activeIncludeChannels = [];
 let activeExcludeChannels = [];
-let activeIncludeShorts = true;
 let pageNumber = 1;
 let hasMore = false;
 let requestId = 0;
@@ -332,12 +311,8 @@ const DURATION_FILTER_VALUES = new Set(["any", "custom", "30", "60", "180", "300
 const DURATION_FILTER_ALIASES = new Map([["30s", "30"], ["1m", "60"], ["3m", "180"], ["5m", "300"], ["10m", "600"], ["1h", "3600"], ["3h", "10800"], ["4h", "14400"], ["5h", "18000"], ["10h", "36000"]]);
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 let activePlayerVideoId = "";
-let activePlayerIsShorts = false;
 const videoCardsById = new Map();
-const shortsById = new Map();
-let shortsFeedItems = [];
 let pendingFirstResultScroll = false;
-let pendingShortAdvanceFromId = "";
 ui.durationMin.value = customDurationRange.min;
 ui.durationMax.value = customDurationRange.max;
 
@@ -481,15 +456,6 @@ function passesChannelFilter(item) {
     && !matchesAny(activeExcludeChannels);
 }
 
-function isShortsFormat(item) {
-  const type = String(item.type || "").toLowerCase();
-  if (["short", "shortvideo", "short_video", "shorts"].includes(type)) return true;
-  const explicitFlag = item.isShort ?? item.isShorts ?? item.is_short;
-  if (explicitFlag === true || (typeof explicitFlag === "string" && /^(true|yes|1)$/i.test(explicitFlag))) return true;
-  if (explicitFlag === false || (typeof explicitFlag === "string" && /^(false|no|0)$/i.test(explicitFlag))) return false;
-  return /#shorts\b/i.test(`${item.title || ""} ${item.description || ""}`);
-}
-
 function formatViewCount(count) {
   return count === null ? "" : `${new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(count)} views`;
 }
@@ -611,7 +577,6 @@ function customPresetUrl(preset) {
     duration_max: preset.durationMax || "",
     include_channels: (preset.includeChannels || []).join("|"),
     exclude_channels: (preset.excludeChannels || []).join("|"),
-    include_shorts: String(preset.includeShorts !== false),
   });
   url.search = params.toString();
   url.hash = "";
@@ -633,8 +598,6 @@ function customPresetFromUrl() {
   const durationMax = params.get("duration_max") || (maxDuration === "custom" ? "04:00:00" : "");
   const includeChannels = parseChannelList(params.get("include_channels"));
   const excludeChannels = parseChannelList(params.get("exclude_channels"));
-  const includeShortsValue = params.get("include_shorts");
-  const includeShorts = includeShortsValue == null || !/^(false|no|0|off)$/i.test(includeShortsValue);
   const validViews = (value) => !value || (/^\d+$/.test(value) && Number.isSafeInteger(Number(value)));
   const usesToday = startDate === "today" || endDate === "today";
   const invalidTodayRange = usesToday && (startDate !== "today" || endDate !== "today");
@@ -647,7 +610,7 @@ function customPresetFromUrl() {
     showStatus("Invalid custom search link", "Check the query, date range, and view limits in the link.", true);
     return null;
   }
-  return { label, query, startDate, endDate, minViews, maxViews, maxDuration, durationMin, durationMax, includeChannels, excludeChannels, includeShorts };
+  return { label, query, startDate, endDate, minViews, maxViews, maxDuration, durationMin, durationMax, includeChannels, excludeChannels };
 }
 
 function parseCustomSearchFile(contents) {
@@ -661,7 +624,7 @@ function parseCustomSearchFile(contents) {
       const colon = trimmed.indexOf(":");
       if (colon < 1) continue;
       const key = trimmed.slice(0, colon).trim().toLowerCase();
-      if (["query_name", "query", "start_date", "end_date", "min_views", "max_views", "max_duration", "duration_min", "duration_max", "include_channels", "exclude_channels", "include_shorts"].includes(key)) {
+      if (["query_name", "query", "start_date", "end_date", "min_views", "max_views", "max_duration", "duration_min", "duration_max", "include_channels", "exclude_channels"].includes(key)) {
         fields[key] = trimmed.slice(colon + 1).trim();
       }
     }
@@ -674,15 +637,12 @@ function parseCustomSearchFile(contents) {
     const maxDuration = normalizeDurationLimit(fields.max_duration || "4h");
     const durationMin = fields.duration_min || (maxDuration === "custom" ? "00:00:00" : "");
     const durationMax = fields.duration_max || (maxDuration === "custom" ? "04:00:00" : "");
-    const includeShortsValue = fields.include_shorts;
-    const validShortsValue = includeShortsValue == null || /^(true|false|yes|no|1|0|on|off)$/i.test(includeShortsValue);
-    const includeShorts = includeShortsValue == null || !/^(false|no|0|off)$/i.test(includeShortsValue);
     const validViews = (value) => !value || (/^\d+$/.test(value) && Number.isSafeInteger(Number(value)));
     const usesToday = startDate === "today" || endDate === "today";
     const invalidTodayRange = usesToday && (startDate !== "today" || endDate !== "today");
     if (!fields.query_name || !query || startDate === null || endDate === null || invalidTodayRange
       || (!usesToday && startDate && endDate && startDate > endDate)
-      || !validViews(minViews) || !validViews(maxViews) || maxDuration === null || !validDurationRange(durationMin, durationMax) || !validShortsValue
+      || !validViews(minViews) || !validViews(maxViews) || maxDuration === null || !validDurationRange(durationMin, durationMax)
       || (minViews && maxViews && Number(minViews) > Number(maxViews))) {
       invalidCount += 1;
       continue;
@@ -699,7 +659,6 @@ function parseCustomSearchFile(contents) {
       durationMax,
       includeChannels: parseChannelList(fields.include_channels),
       excludeChannels: parseChannelList(fields.exclude_channels),
-      includeShorts,
     });
   }
   return { presets, invalidCount };
@@ -750,10 +709,8 @@ function runCustomSearchPreset(preset) {
   ui.durationForm.hidden = activeMaxDuration !== "custom";
   activeIncludeChannels = preset.includeChannels || [];
   activeExcludeChannels = preset.excludeChannels || [];
-  activeIncludeShorts = preset.includeShorts !== false;
   ui.channelsInclude.value = activeIncludeChannels.join(", ");
   ui.channelsExclude.value = activeExcludeChannels.join(", ");
-  ui.includeShorts.checked = activeIncludeShorts;
 
   updateHeading();
   searchVideos({ scrollToFirstResult: true });
@@ -788,28 +745,16 @@ function makeVideoCard(item) {
   const thumbnails = Array.isArray(item.videoThumbnails) ? item.videoThumbnails : [];
   const thumbnail = (thumbnails.find((entry) => entry.quality === "medium") || thumbnails[thumbnails.length - 1] || {}).url || "";
   const duration = formatVideoDuration(item);
-  const shortsFormat = isShortsFormat(item);
   const views = formatViewCount(itemViewCount(item));
   const metadata = [formatDate(publishedDate(item)), views].filter(Boolean).join(" · ");
   const card = document.createElement("article");
-  card.className = `video-card${shortsFormat ? " is-shorts" : ""}`;
+  card.className = "video-card";
   videoCardsById.set(videoId, card);
-  if (shortsFormat && !shortsById.has(videoId)) {
-    const shortEntry = { videoId, title };
-    shortsById.set(videoId, shortEntry);
-    shortsFeedItems.push(shortEntry);
-  }
   card.tabIndex = 0;
   card.setAttribute("role", "button");
-  card.setAttribute("aria-label", `${shortsFormat ? "Open Short on YouTube" : "Play"} ${title}`);
-  card.innerHTML = `<div class="thumbnail-wrap"><img class="thumbnail" loading="lazy" src="${escapeHtml(thumbnail)}" alt=""><span class="play-badge" aria-hidden="true"></span>${shortsFormat ? '<span class="shorts-label">SHORTS</span>' : ""}${duration ? `<span class="video-duration">${escapeHtml(duration)}</span>` : ""}</div><div class="video-info"><span class="channel-avatar" aria-hidden="true">${escapeHtml(channel.trim().charAt(0).toUpperCase() || "Y")}</span><div class="video-text"><h3 class="video-title">${escapeHtml(title)}</h3><p class="video-meta">${escapeHtml(channel)}<br>${escapeHtml(metadata)}</p></div></div>`;
-  const play = () => {
-    if (shortsFormat) {
-      location.assign(`https://www.youtube.com/shorts/${encodeURIComponent(videoId)}`);
-      return;
-    }
-    openPlayer(videoId, title);
-  };
+  card.setAttribute("aria-label", `Play ${title}`);
+  card.innerHTML = `<div class="thumbnail-wrap"><img class="thumbnail" loading="lazy" src="${escapeHtml(thumbnail)}" alt=""><span class="play-badge" aria-hidden="true"></span>${duration ? `<span class="video-duration">${escapeHtml(duration)}</span>` : ""}</div><div class="video-info"><span class="channel-avatar" aria-hidden="true">${escapeHtml(channel.trim().charAt(0).toUpperCase() || "Y")}</span><div class="video-text"><h3 class="video-title">${escapeHtml(title)}</h3><p class="video-meta">${escapeHtml(channel)}<br>${escapeHtml(metadata)}</p></div></div>`;
+  const play = () => openPlayer(videoId, title);
   card.addEventListener("click", play);
   card.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") { event.preventDefault(); play(); }
@@ -842,43 +787,25 @@ async function searchVideos({ append = false, scrollToFirstResult = false } = {}
     hasMore = false;
     displayedIds = new Set();
     videoCardsById.clear();
-    shortsById.clear();
-    shortsFeedItems = [];
-    pendingShortAdvanceFromId = "";
     ui.results.replaceChildren();
     ui.resultCount.textContent = "";
   }
   ui.loadSentinel.hidden = !append;
   ui.loadSentinel.textContent = append ? "Loading more videos…" : "";
-  showStatus("Searching…", activeIncludeShorts ? "Loading videos and searching for Shorts." : "Loading YouTube video results.");
+  showStatus("Searching…", "Loading YouTube video results.");
   ui.status.querySelector(".status-icon").textContent = "…";
 
   try {
-    const alreadySearchingShorts = /(?:^|\s)#?shorts\b/i.test(activeQuery);
-    const shortsQueries = activeIncludeShorts && !alreadySearchingShorts
-      ? [`${activeQuery} #shorts`, `${activeQuery} shorts`]
-      : [];
-    const [regularResults, ...shortsResultSets] = await Promise.all([
-      fetchVideoSearch(activeQuery, pageNumber),
-      ...shortsQueries.map((query) => fetchVideoSearch(query, pageNumber).catch(() => [])),
-    ]);
+    const regularResults = await fetchVideoSearch(activeQuery, pageNumber);
     if (thisRequest !== requestId) return;
-    const resultsById = new Map();
-    const shortsResults = shortsResultSets.flat();
-    for (const item of [...regularResults, ...shortsResults]) {
-      if (!item.videoId) continue;
-      const existing = resultsById.get(item.videoId);
-      resultsById.set(item.videoId, existing ? { ...existing, ...item } : item);
-    }
-    const data = [...resultsById.values()].sort((left, right) =>
+    const data = regularResults.filter((item) => item.videoId).sort((left, right) =>
       (publishedDate(right)?.getTime() || 0) - (publishedDate(left)?.getTime() || 0));
-    hasMore = regularResults.length >= 20 || shortsResults.length >= 20;
+    hasMore = regularResults.length >= 20;
     let addedThisPage = 0;
     for (const item of data) {
       const resultType = String(item.type || "").toLowerCase();
       if (!item.videoId || (resultType && !["video", "short", "shortvideo", "short_video", "shorts"].includes(resultType)) || displayedIds.has(item.videoId)) continue;
-      if (!passesDateRange(item) || !passesViewFilter(item) || !passesDurationFilter(item) || !passesChannelFilter(item)
-        || (!activeIncludeShorts && isShortsFormat(item))) continue;
+      if (!passesDateRange(item) || !passesViewFilter(item) || !passesDurationFilter(item) || !passesChannelFilter(item)) continue;
       displayedIds.add(item.videoId);
       ui.results.append(makeVideoCard(item));
       addedThisPage += 1;
@@ -896,16 +823,6 @@ async function searchVideos({ append = false, scrollToFirstResult = false } = {}
       else showStatus(hasMore ? "No matches on this page" : "No videos found", hasMore ? "Automatically checking more newest-first results…" : "Try another search or a wider date range.");
     }
     isLoading = false;
-    if (pendingShortAdvanceFromId) {
-      const sourceVideoId = pendingShortAdvanceFromId;
-      pendingShortAdvanceFromId = "";
-      if (activePlayerVideoId === sourceVideoId) {
-        const sourceIndex = shortsFeedItems.findIndex((item) => item.videoId === sourceVideoId);
-        const nextShort = shortsFeedItems[sourceIndex + 1];
-        if (nextShort) openPlayer(nextShort.videoId, nextShort.title, true);
-      }
-    }
-    updateShortNavigationButtons();
     ui.resultCount.textContent = `${total} video${total === 1 ? "" : "s"}${hasMore ? " · more available" : ""}`;
     ui.loadSentinel.hidden = !hasMore;
     ui.loadSentinel.textContent = hasMore ? "More videos load automatically as you scroll" : "";
@@ -917,29 +834,20 @@ async function searchVideos({ append = false, scrollToFirstResult = false } = {}
     if (thisRequest !== requestId) return;
     pendingFirstResultScroll = false;
     isLoading = false;
-    pendingShortAdvanceFromId = "";
-    updateShortNavigationButtons();
     ui.loadSentinel.hidden = true;
     showStatus("Couldn’t load videos", `${error.message} Check the internet connection and search-source availability.`, true);
   }
 }
 
-function showPlayer(videoId, title, isShorts = false) {
+function showPlayer(videoId, title) {
   if (!videoId) return;
   activePlayerVideoId = videoId;
-  activePlayerIsShorts = isShorts;
   ui.playerTitle.textContent = title;
-  ui.player.setAttribute("aria-label", isShorts ? "Shorts player" : "Video player");
-  ui.playerOpen.href = isShorts
-    ? `https://www.youtube.com/shorts/${encodeURIComponent(videoId)}`
-    : `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
-  ui.playerOpen.setAttribute("aria-label", isShorts ? "Open Short on YouTube" : "Open video on YouTube");
-  ui.player.classList.toggle("is-shorts", isShorts);
-  updateShortNavigationButtons();
+  ui.playerOpen.href = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
   ui.videoFrame.replaceChildren();
   const iframe = document.createElement("iframe");
-  iframe.width = isShorts ? "360" : "560";
-  iframe.height = isShorts ? "640" : "315";
+  iframe.width = "560";
+  iframe.height = "315";
   iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&playsinline=1&rel=0`;
   iframe.title = title;
   iframe.setAttribute("frameborder", "0");
@@ -953,15 +861,15 @@ function showPlayer(videoId, title, isShorts = false) {
   ui.playerSize.setAttribute("aria-label", "Minimize player");
   ui.player.style.left = "";
   ui.player.style.top = "";
-  ui.player.style.right = isShorts ? "" : "max(16px, env(safe-area-inset-right))";
-  ui.player.style.bottom = isShorts ? "" : "max(16px, env(safe-area-inset-bottom))";
+  ui.player.style.right = "max(16px, env(safe-area-inset-right))";
+  ui.player.style.bottom = "max(16px, env(safe-area-inset-bottom))";
 }
 
 function playerHistoryEntry(state = history.state) {
   return state && typeof state === "object" ? state[PLAYER_HISTORY_KEY] : null;
 }
 
-function openPlayer(videoId, title, isShorts = false) {
+function openPlayer(videoId, title) {
   if (!videoId) return;
 
   let entry = playerHistoryEntry();
@@ -970,35 +878,16 @@ function openPlayer(videoId, title, isShorts = false) {
     entry = playerHistoryEntry();
   }
 
-  if (entry.kind !== "video" || entry.videoId !== videoId || Boolean(entry.isShorts) !== isShorts) {
+  if (entry.kind !== "video" || entry.videoId !== videoId) {
     const depth = entry.kind === "video" ? entry.depth : 0;
-    history.pushState({ ...(history.state && typeof history.state === "object" ? history.state : {}), [PLAYER_HISTORY_KEY]: { kind: "video", videoId, title, isShorts, depth: depth + 1, scrollY: window.scrollY } }, "", location.href);
+    history.pushState({ ...(history.state && typeof history.state === "object" ? history.state : {}), [PLAYER_HISTORY_KEY]: { kind: "video", videoId, title, depth: depth + 1, scrollY: window.scrollY } }, "", location.href);
   }
 
-  showPlayer(videoId, title, isShorts);
-}
-
-function navigateShort(direction) {
-  if (!activePlayerIsShorts) return;
-  const currentIndex = shortsFeedItems.findIndex((item) => item.videoId === activePlayerVideoId);
-  const nextItem = shortsFeedItems[currentIndex + direction];
-  if (nextItem) openPlayer(nextItem.videoId, nextItem.title, true);
-  else if (direction > 0 && hasMore && !isLoading) {
-    pendingShortAdvanceFromId = activePlayerVideoId;
-    searchVideos({ append: true });
-  }
-}
-
-function updateShortNavigationButtons() {
-  const shortsIndex = shortsFeedItems.findIndex((item) => item.videoId === activePlayerVideoId);
-  ui.nextShort.disabled = !activePlayerIsShorts || shortsIndex < 0
-    || (shortsIndex >= shortsFeedItems.length - 1 && !hasMore);
-  ui.previousShort.disabled = !activePlayerIsShorts || shortsIndex <= 0;
+  showPlayer(videoId, title);
 }
 
 function closePlayer() {
   activePlayerVideoId = "";
-  activePlayerIsShorts = false;
   ui.player.hidden = true;
   ui.videoFrame.replaceChildren();
 }
@@ -1006,7 +895,7 @@ function closePlayer() {
 window.addEventListener("popstate", (event) => {
   const entry = playerHistoryEntry(event.state);
   if (entry?.kind === "video") {
-    showPlayer(entry.videoId, entry.title || "Now playing", Boolean(entry.isShorts));
+    showPlayer(entry.videoId, entry.title || "Now playing");
     requestAnimationFrame(() => {
       const card = videoCardsById.get(entry.videoId);
       if (card?.isConnected) card.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1101,11 +990,6 @@ ui.channelForm.addEventListener("submit", (event) => {
   if (activeQuery) searchVideos();
 });
 
-ui.includeShorts.addEventListener("change", () => {
-  activeIncludeShorts = ui.includeShorts.checked;
-  if (activeQuery) searchVideos();
-});
-
 function checkInfiniteScroll() {
   if (!hasMore || isLoading || ui.loadSentinel.hidden) return;
   if (ui.loadSentinel.getBoundingClientRect().top <= window.innerHeight + 250) searchVideos({ append: true });
@@ -1123,17 +1007,9 @@ if ("IntersectionObserver" in window) {
 
 ui.playerSize.addEventListener("click", () => {
   const compact = ui.player.classList.toggle("is-compact");
-  if (activePlayerIsShorts) {
-    ui.player.style.left = "";
-    ui.player.style.top = "";
-    ui.player.style.right = "";
-    ui.player.style.bottom = "";
-  }
   ui.playerSize.textContent = compact ? "□" : "−";
   ui.playerSize.setAttribute("aria-label", compact ? "Expand player" : "Minimize player");
 });
-ui.nextShort.addEventListener("click", () => navigateShort(1));
-ui.previousShort.addEventListener("click", () => navigateShort(-1));
 
 ui.playerClose.addEventListener("click", () => {
   const entry = playerHistoryEntry();
@@ -1146,10 +1022,8 @@ ui.playerClose.addEventListener("click", () => {
 });
 
 let dragState = null;
-let shortsTouchStartY = null;
 ui.playerBar.addEventListener("pointerdown", (event) => {
   if (event.target.closest("button, a")) return;
-  if (activePlayerIsShorts && !ui.player.classList.contains("is-compact")) return;
   const bounds = ui.player.getBoundingClientRect();
   dragState = { pointerId: event.pointerId, offsetX: event.clientX - bounds.left, offsetY: event.clientY - bounds.top };
   ui.playerBar.setPointerCapture(event.pointerId);
@@ -1168,17 +1042,6 @@ function stopDragging(event) {
 }
 ui.playerBar.addEventListener("pointerup", stopDragging);
 ui.playerBar.addEventListener("pointercancel", stopDragging);
-ui.playerBar.addEventListener("touchstart", (event) => {
-  if (!activePlayerIsShorts || ui.player.classList.contains("is-compact") || event.target.closest("button, a")) return;
-  shortsTouchStartY = event.changedTouches[0]?.clientY ?? null;
-}, { passive: true });
-ui.playerBar.addEventListener("touchend", (event) => {
-  if (shortsTouchStartY === null) return;
-  const deltaY = event.changedTouches[0]?.clientY - shortsTouchStartY;
-  shortsTouchStartY = null;
-  if (Math.abs(deltaY) >= 45) navigateShort(deltaY < 0 ? 1 : -1);
-}, { passive: true });
-
 function updateTopbarHeight() {
   const height = document.querySelector(".topbar").getBoundingClientRect().height;
   document.documentElement.style.setProperty("--topbar-height", `${height}px`);
@@ -1209,7 +1072,6 @@ ui.brand.addEventListener("click", (event) => {
   customDurationRange = { min: "00:00:00", max: "04:00:00" };
   activeIncludeChannels = [];
   activeExcludeChannels = [];
-  activeIncludeShorts = true;
 
   ui.query.value = "";
   ui.dateFrom.value = "";
@@ -1220,7 +1082,6 @@ ui.brand.addEventListener("click", (event) => {
   ui.durationMax.value = customDurationRange.max;
   ui.channelsInclude.value = "";
   ui.channelsExclude.value = "";
-  ui.includeShorts.checked = true;
   ui.dateForm.hidden = true;
   ui.viewForm.hidden = true;
   ui.dateFilterButtons.forEach((button) => button.classList.toggle("is-active", button.dataset.range === "any"));
@@ -1234,8 +1095,6 @@ ui.brand.addEventListener("click", (event) => {
   ui.resultsTitle.textContent = "Discover videos";
   displayedIds.clear();
   videoCardsById.clear();
-  shortsById.clear();
-  shortsFeedItems = [];
   closePlayer();
   history.replaceState(null, "", new URL("./", location.href));
   showStatus("Search YouTube your way", "Search for a video, then filter by upload date and view count. Your mini-player stays on this page while you browse.");

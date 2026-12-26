@@ -8,7 +8,6 @@
 # max_duration: optional maximum length; use Any, 30S, 1M, 3M, 5M, 10M, 1H, 3H, 4H, 5H, 10H, or Range (default 4H)
 # duration_min / duration_max: optional HH:MM:SS bounds used with max_duration: Range (defaults to 00:00:00–04:00:00)
 # include_channels / exclude_channels: optional comma- or |-separated channel names, @handles, or channel IDs
-# include_shorts: true (default) to include Shorts; false to hide Shorts/short videos
 # A channel listed in exclude_channels is filtered out even if it is also included.
 # Date/time bounds are inclusive. Entries are searched and filtered inside this app.
 
