@@ -481,23 +481,13 @@ function passesChannelFilter(item) {
     && !matchesAny(activeExcludeChannels);
 }
 
-function isShortVideo(item) {
-  if (["short", "shortvideo", "short_video", "shorts"].includes(String(item.type || "").toLowerCase())) return true;
-  const explicitFlag = item.isShort ?? item.isShorts ?? item.is_short;
-  if (typeof explicitFlag === "boolean") return explicitFlag;
-  if (typeof explicitFlag === "string" && /^(true|false)$/i.test(explicitFlag)) return explicitFlag.toLowerCase() === "true";
-  if (/#shorts\b/i.test(`${item.title || ""} ${item.description || ""}`)) return true;
-  const duration = videoDurationSeconds(item);
-  return Number.isFinite(duration) && duration > 0 && duration <= 180;
-}
-
 function isShortsFormat(item) {
   const type = String(item.type || "").toLowerCase();
   if (["short", "shortvideo", "short_video", "shorts"].includes(type)) return true;
   const explicitFlag = item.isShort ?? item.isShorts ?? item.is_short;
   if (explicitFlag === true || (typeof explicitFlag === "string" && /^(true|yes|1)$/i.test(explicitFlag))) return true;
   if (explicitFlag === false || (typeof explicitFlag === "string" && /^(false|no|0)$/i.test(explicitFlag))) return false;
-  return item._shortsSearchResult === true || /#shorts\b/i.test(`${item.title || ""} ${item.description || ""}`);
+  return /#shorts\b/i.test(`${item.title || ""} ${item.description || ""}`);
 }
 
 function formatViewCount(count) {
@@ -798,7 +788,7 @@ function makeVideoCard(item) {
   const thumbnails = Array.isArray(item.videoThumbnails) ? item.videoThumbnails : [];
   const thumbnail = (thumbnails.find((entry) => entry.quality === "medium") || thumbnails[thumbnails.length - 1] || {}).url || "";
   const duration = formatVideoDuration(item);
-  const shortsFormat = isShortsFormat(item) || isShortVideo(item);
+  const shortsFormat = isShortsFormat(item);
   const views = formatViewCount(itemViewCount(item));
   const metadata = [formatDate(publishedDate(item)), views].filter(Boolean).join(" · ");
   const card = document.createElement("article");
@@ -811,9 +801,15 @@ function makeVideoCard(item) {
   }
   card.tabIndex = 0;
   card.setAttribute("role", "button");
-  card.setAttribute("aria-label", `${shortsFormat ? "Play Short" : "Play"} ${title}`);
+  card.setAttribute("aria-label", `${shortsFormat ? "Open Short on YouTube" : "Play"} ${title}`);
   card.innerHTML = `<div class="thumbnail-wrap"><img class="thumbnail" loading="lazy" src="${escapeHtml(thumbnail)}" alt=""><span class="play-badge" aria-hidden="true"></span>${shortsFormat ? '<span class="shorts-label">SHORTS</span>' : ""}${duration ? `<span class="video-duration">${escapeHtml(duration)}</span>` : ""}</div><div class="video-info"><span class="channel-avatar" aria-hidden="true">${escapeHtml(channel.trim().charAt(0).toUpperCase() || "Y")}</span><div class="video-text"><h3 class="video-title">${escapeHtml(title)}</h3><p class="video-meta">${escapeHtml(channel)}<br>${escapeHtml(metadata)}</p></div></div>`;
-  const play = () => openPlayer(videoId, title, shortsFormat);
+  const play = () => {
+    if (shortsFormat) {
+      location.assign(`https://www.youtube.com/shorts/${encodeURIComponent(videoId)}`);
+      return;
+    }
+    openPlayer(videoId, title);
+  };
   card.addEventListener("click", play);
   card.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") { event.preventDefault(); play(); }
@@ -868,11 +864,8 @@ async function searchVideos({ append = false, scrollToFirstResult = false } = {}
     ]);
     if (thisRequest !== requestId) return;
     const resultsById = new Map();
-    const shortsResults = shortsResultSets.flat().map((item) => ({ ...item, _shortsSearchResult: true }));
-    const regularVideoResults = alreadySearchingShorts
-      ? regularResults.map((item) => ({ ...item, _shortsSearchResult: true }))
-      : regularResults;
-    for (const item of [...regularVideoResults, ...shortsResults]) {
+    const shortsResults = shortsResultSets.flat();
+    for (const item of [...regularResults, ...shortsResults]) {
       if (!item.videoId) continue;
       const existing = resultsById.get(item.videoId);
       resultsById.set(item.videoId, existing ? { ...existing, ...item } : item);
@@ -885,7 +878,7 @@ async function searchVideos({ append = false, scrollToFirstResult = false } = {}
       const resultType = String(item.type || "").toLowerCase();
       if (!item.videoId || (resultType && !["video", "short", "shortvideo", "short_video", "shorts"].includes(resultType)) || displayedIds.has(item.videoId)) continue;
       if (!passesDateRange(item) || !passesViewFilter(item) || !passesDurationFilter(item) || !passesChannelFilter(item)
-        || (!activeIncludeShorts && isShortVideo(item))) continue;
+        || (!activeIncludeShorts && isShortsFormat(item))) continue;
       displayedIds.add(item.videoId);
       ui.results.append(makeVideoCard(item));
       addedThisPage += 1;
