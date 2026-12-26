@@ -148,9 +148,16 @@ main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52
           <div class="filter-tabs" role="group" aria-label="Upload date range">
             <button class="filter-chip date-filter-chip is-active" type="button" data-range="any">Any time</button>
             <button class="filter-chip date-filter-chip" type="button" data-range="today">Today</button>
-            <button class="filter-chip date-filter-chip" type="button" data-range="day">Past day</button>
-            <button class="filter-chip date-filter-chip" type="button" data-range="week">Past week</button>
-            <button class="filter-chip date-filter-chip" type="button" data-range="month">Past month</button>
+            <button class="filter-chip date-filter-chip" type="button" data-range="1h" title="Last 1 hour">1hr</button>
+            <button class="filter-chip date-filter-chip" type="button" data-range="6h" title="Last 6 hours">6hr</button>
+            <button class="filter-chip date-filter-chip" type="button" data-range="12h" title="Last 12 hours">12hr</button>
+            <button class="filter-chip date-filter-chip" type="button" data-range="1d" title="Last 24 hours">1D</button>
+            <button class="filter-chip date-filter-chip" type="button" data-range="2d" title="Last 2 days">2D</button>
+            <button class="filter-chip date-filter-chip" type="button" data-range="3d" title="Last 3 days">3D</button>
+            <button class="filter-chip date-filter-chip" type="button" data-range="7d" title="Last 7 days">7D</button>
+            <button class="filter-chip date-filter-chip" type="button" data-range="1m" title="Last 1 month">1M</button>
+            <button class="filter-chip date-filter-chip" type="button" data-range="6m" title="Last 6 months">6M</button>
+            <button class="filter-chip date-filter-chip" type="button" data-range="1y" title="Last 1 year">1Y</button>
             <button class="filter-chip date-filter-chip" type="button" data-range="custom">Custom range</button>
           </div>
         </div>
@@ -168,8 +175,8 @@ main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52
           </div>
         </div>
         <form id="date-form" class="date-form filter-form" hidden>
-          <label>From <input id="date-from" type="date" /></label>
-          <label>To <input id="date-to" type="date" /></label>
+          <label>From <input id="date-from" type="datetime-local" /></label>
+          <label>To <input id="date-to" type="datetime-local" /></label>
           <button type="submit">Apply</button>
         </form>
         <form id="view-form" class="date-form filter-form" hidden>
@@ -283,16 +290,42 @@ function activeDates() {
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     return { after: startOfToday, before: now };
   }
-  if (activeRange === "day") return { after: new Date(now.getTime() - 86400000), before: now };
-  if (activeRange === "week") return { after: new Date(now.getTime() - 7 * 86400000), before: now };
-  if (activeRange === "month") return { after: new Date(now.getTime() - 30 * 86400000), before: now };
+  const durationHours = { "1h": 1, "6h": 6, "12h": 12, "1d": 24, "2d": 48, "3d": 72, "7d": 168 }[activeRange];
+  if (durationHours) return { after: new Date(now.getTime() - durationHours * 3600000), before: now };
+  const durationMonths = { "1m": 1, "6m": 6, "1y": 12 }[activeRange];
+  if (durationMonths) return { after: subtractCalendarMonths(now, durationMonths), before: now };
   if (activeRange === "custom") {
     return {
-      after: customDates.from ? new Date(`${customDates.from}T00:00:00`) : null,
-      before: customDates.to ? new Date(`${customDates.to}T23:59:59.999`) : null,
+      after: customDates.from ? new Date(customDates.from) : null,
+      before: customDates.to ? endOfMinute(new Date(customDates.to)) : null,
     };
   }
   return { after: null, before: null };
+}
+
+function subtractCalendarMonths(date, months) {
+  const result = new Date(date);
+  const originalDay = result.getDate();
+  result.setDate(1);
+  result.setMonth(result.getMonth() - months);
+  const lastDay = new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate();
+  result.setDate(Math.min(originalDay, lastDay));
+  return result;
+}
+
+function endOfMinute(date) {
+  if (!Number.isNaN(date.getTime())) date.setSeconds(59, 999);
+  return date;
+}
+
+function dateTimeInputValue(date) {
+  const pad = (value) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function defaultCustomDateRange() {
+  const now = new Date();
+  return { from: dateTimeInputValue(subtractCalendarMonths(now, 24)), to: dateTimeInputValue(now) };
 }
 
 function publishedDate(item) {
@@ -381,7 +414,20 @@ function formatDate(date) {
 }
 
 function updateHeading() {
-  const labels = { any: "Search results", today: "Uploaded today", day: "Uploaded in the past day", week: "Uploaded in the past week", month: "Uploaded in the past month" };
+  const labels = {
+    any: "Search results",
+    today: "Uploaded today",
+    "1h": "Uploaded in the last hour",
+    "6h": "Uploaded in the last 6 hours",
+    "12h": "Uploaded in the last 12 hours",
+    "1d": "Uploaded in the last 24 hours",
+    "2d": "Uploaded in the last 2 days",
+    "3d": "Uploaded in the last 3 days",
+    "7d": "Uploaded in the last 7 days",
+    "1m": "Uploaded in the last month",
+    "6m": "Uploaded in the last 6 months",
+    "1y": "Uploaded in the last year",
+  };
   const viewButton = ui.viewFilterButtons.find((button) => button.dataset.view === activeViewFilter);
   const viewLabel = viewButton?.textContent.trim();
   ui.resultsTitle.textContent = !activeQuery
@@ -391,22 +437,27 @@ function updateHeading() {
       : activeViewFilter === "any" ? labels[activeRange] : `${labels[activeRange]} · ${viewLabel}`;
 }
 
-function parseDDMMYYYY(value) {
+function parsePresetDateTime(value, isEnd = false) {
   const text = String(value || "").trim();
   if (!text) return "";
   if (text.toLowerCase() === "today") return "today";
-  const match = text.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  const match = text.match(/^(\d{2})-(\d{2})-(\d{4})(?:[ T](\d{2}):(\d{2}))?$/);
   if (!match) return null;
   const isoDate = `${match[3]}-${match[2]}-${match[1]}`;
   const parsed = new Date(`${isoDate}T00:00:00Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === isoDate ? isoDate : null;
+  const hours = match[4] === undefined ? (isEnd ? 23 : 0) : Number(match[4]);
+  const minutes = match[5] === undefined ? (isEnd ? 59 : 0) : Number(match[5]);
+  const validTime = hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59;
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== isoDate || !validTime) return null;
+  return `${isoDate}T${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
 
 function customPresetUrl(preset) {
   const formatUrlDate = (value) => {
     if (!value || value === "today") return value || "";
-    const [year, month, day] = value.split("-");
-    return `${day}-${month}-${year}`;
+    const [date, time] = value.split("T");
+    const [year, month, day] = date.split("-");
+    return `${day}-${month}-${year}${time ? ` ${time}` : ""}`;
   };
   const url = new URL(location.href);
   const params = new URLSearchParams({
@@ -430,8 +481,8 @@ function customPresetFromUrl() {
 
   const label = params.get("query_name") || "Custom search";
   const query = (params.get("query") || "").trim();
-  const startDate = parseDDMMYYYY(params.get("start_date"));
-  const endDate = parseDDMMYYYY(params.get("end_date"));
+  const startDate = parsePresetDateTime(params.get("start_date"));
+  const endDate = parsePresetDateTime(params.get("end_date"), true);
   const minViews = params.get("min_views") || "";
   const maxViews = params.get("max_views") || "";
   const includeChannels = parseChannelList(params.get("include_channels"));
@@ -467,8 +518,8 @@ function parseCustomSearchFile(contents) {
     }
 
     const query = fields.query || "";
-    const startDate = parseDDMMYYYY(fields.start_date);
-    const endDate = parseDDMMYYYY(fields.end_date);
+    const startDate = parsePresetDateTime(fields.start_date);
+    const endDate = parsePresetDateTime(fields.end_date, true);
     const minViews = fields.min_views || "";
     const maxViews = fields.max_views || "";
     const validViews = (value) => !value || (/^\d+$/.test(value) && Number.isSafeInteger(Number(value)));
@@ -735,6 +786,11 @@ ui.searchForm.addEventListener("submit", (event) => {
 
 ui.dateFilterButtons.forEach((button) => button.addEventListener("click", () => {
   activeRange = button.dataset.range;
+  if (activeRange === "custom" && !customDates.from && !customDates.to) {
+    customDates = defaultCustomDateRange();
+    ui.dateFrom.value = customDates.from;
+    ui.dateTo.value = customDates.to;
+  }
   ui.dateFilterButtons.forEach((candidate) => candidate.classList.toggle("is-active", candidate === button));
   ui.dateForm.hidden = activeRange !== "custom";
   updateHeading();
@@ -753,7 +809,7 @@ ui.dateForm.addEventListener("submit", (event) => {
   event.preventDefault();
   customDates = { from: ui.dateFrom.value, to: ui.dateTo.value };
   if (customDates.from && customDates.to && customDates.from > customDates.to) {
-    showStatus("Check the selected dates", "The start date must be before the end date.", true);
+    showStatus("Check the selected range", "The start date and time must be before the end date and time.", true);
     return;
   }
   updateHeading();

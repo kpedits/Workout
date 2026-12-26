@@ -2,11 +2,12 @@
 #
 # query_name: name displayed in the dropdown
 # query: search text (required)
-# start_date / end_date: DD-MM-YYYY; use both as "today" for the rolling Today filter; omit for any time
+# start_date / end_date: DD-MM-YYYY or DD-MM-YYYY HH:mm in your local time
+# Date-only start dates mean 00:00; date-only end dates mean 23:59. Use both as "today" for Today; omit for any time.
 # Min_views / Max_views: omit or leave blank for any view count
 # include_channels / exclude_channels: optional comma- or |-separated channel names, @handles, or channel IDs
 # A channel listed in exclude_channels is filtered out even if it is also included.
-# Date bounds are inclusive. Entries are searched and filtered inside this app.
+# Date/time bounds are inclusive. Entries are searched and filtered inside this app.
 
 {
 query_name: News headlines - Today
