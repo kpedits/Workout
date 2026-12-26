@@ -8,7 +8,7 @@ Publish `index.html` and `custom-websites.txt` together with GitHub Pages or ano
 
 Each preset in `custom-websites.txt` is a brace-delimited block with `query_name`, `query`, optional `start_date` and `end_date` in `DD-MM-YYYY` or `DD-MM-YYYY HH:mm` (local time; set both to `today` for Today), optional `Min_views` and `Max_views`, optional `include_channels` / `exclude_channels`, and optional `include_shorts` (`true` by default). Date-only bounds cover the full day. Channel lists accept names, `@handles`, or channel IDs separated by commas or `|`; excluded channels take precedence. Missing dates mean any time; missing view limits mean any views. Preset links include all these values in their URL and apply them when opened.
 
-The search source does not consistently identify Shorts. The Shorts toggle uses explicit Shorts metadata when available and otherwise treats videos up to three minutes (or tagged `#shorts`) as Shorts, so it is an approximation.
+When Shorts are enabled, the app also requests results for the query plus `#shorts` and merges those with the regular results. The search source does not consistently identify Shorts, so the toggle uses explicit Shorts metadata when available and otherwise treats videos up to three minutes (or tagged `#shorts`) as Shorts. This remains an approximation, and the source may still omit some Shorts.
 
 Quick date filters include 1/6/12 hours, 1/2/3/7 days, 1/6 months, and 1 year. Selecting Custom range pre-fills the range from two years ago through the current local date and time.
 

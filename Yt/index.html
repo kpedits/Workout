@@ -75,6 +75,7 @@ main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52
 .video-card:hover .thumbnail { transform: scale(1.025); }
 .play-badge { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / 0%); transition: background .2s; }
 .play-badge::after { content: "▶"; display: grid; place-items: center; width: 52px; height: 52px; padding-left: 3px; border-radius: 50%; color: white; background: rgb(0 0 0 / 65%); opacity: 0; transition: opacity .2s; }
+.video-duration { position: absolute; right: 8px; bottom: 8px; padding: 3px 5px; border-radius: 4px; color: #fff; background: rgb(0 0 0 / 82%); font-size: 12px; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .video-card:hover .play-badge { background: rgb(0 0 0 / 15%); }
 .video-card:hover .play-badge::after { opacity: 1; }
 .video-info { display: flex; gap: 11px; padding: 11px 2px 0; }
@@ -418,7 +419,7 @@ function isShortVideo(item) {
   const explicitFlag = item.isShort ?? item.isShorts ?? item.is_short;
   if (typeof explicitFlag === "boolean") return explicitFlag;
   if (typeof explicitFlag === "string" && /^(true|false)$/i.test(explicitFlag)) return explicitFlag.toLowerCase() === "true";
-  if (/#shorts\b/i.test(String(item.title || ""))) return true;
+  if (/#shorts\b/i.test(`${item.title || ""} ${item.description || ""}`)) return true;
   const duration = Number(item.lengthSeconds ?? item.durationSeconds ?? item.duration);
   return Number.isFinite(duration) && duration > 0 && duration <= 180;
 }
@@ -427,9 +428,35 @@ function formatViewCount(count) {
   return count === null ? "" : `${new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(count)} views`;
 }
 
+function formatVideoDuration(item) {
+  let rawDuration = item.lengthSeconds ?? item.durationSeconds ?? item.duration
+    ?? item.lengthText ?? item.durationText;
+  if (rawDuration && typeof rawDuration === "object") {
+    rawDuration = rawDuration.seconds ?? rawDuration.text ?? rawDuration.value;
+  }
+  let seconds;
+  if (typeof rawDuration === "string" && rawDuration.includes(":")) {
+    const parts = rawDuration.trim().split(":").map(Number);
+    if (parts.length < 2 || parts.length > 3 || parts.some((part) => !Number.isInteger(part) || part < 0)
+      || parts.slice(1).some((part) => part >= 60)) return "";
+    seconds = parts.reduce((total, part) => total * 60 + part, 0);
+  } else {
+    seconds = typeof rawDuration === "number" ? rawDuration : Number(rawDuration);
+  }
+  if (!Number.isFinite(seconds) || seconds <= 0) return "";
+  const total = Math.floor(seconds);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const remainingSeconds = total % 60;
+  const twoDigits = (value) => String(value).padStart(2, "0");
+  return hours > 0
+    ? `${hours}:${twoDigits(minutes)}:${twoDigits(remainingSeconds)}`
+    : `${minutes}:${twoDigits(remainingSeconds)}`;
+}
+
 function formatDate(date) {
   if (!date) return "";
-  return new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" }).format(date);
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
 function updateHeading() {
@@ -648,6 +675,7 @@ function makeVideoCard(item) {
   const channel = String(item.author || "YouTube channel");
   const thumbnails = Array.isArray(item.videoThumbnails) ? item.videoThumbnails : [];
   const thumbnail = (thumbnails.find((entry) => entry.quality === "medium") || thumbnails[thumbnails.length - 1] || {}).url || "";
+  const duration = formatVideoDuration(item);
   const views = formatViewCount(itemViewCount(item));
   const metadata = [formatDate(publishedDate(item)), views].filter(Boolean).join(" · ");
   const card = document.createElement("article");
@@ -656,13 +684,27 @@ function makeVideoCard(item) {
   card.tabIndex = 0;
   card.setAttribute("role", "button");
   card.setAttribute("aria-label", `Play ${title}`);
-  card.innerHTML = `<div class="thumbnail-wrap"><img class="thumbnail" loading="lazy" src="${escapeHtml(thumbnail)}" alt=""><span class="play-badge" aria-hidden="true"></span></div><div class="video-info"><span class="channel-avatar" aria-hidden="true">${escapeHtml(channel.trim().charAt(0).toUpperCase() || "Y")}</span><div class="video-text"><h3 class="video-title">${escapeHtml(title)}</h3><p class="video-meta">${escapeHtml(channel)}<br>${escapeHtml(metadata)}</p></div></div>`;
+  card.innerHTML = `<div class="thumbnail-wrap"><img class="thumbnail" loading="lazy" src="${escapeHtml(thumbnail)}" alt=""><span class="play-badge" aria-hidden="true"></span>${duration ? `<span class="video-duration">${escapeHtml(duration)}</span>` : ""}</div><div class="video-info"><span class="channel-avatar" aria-hidden="true">${escapeHtml(channel.trim().charAt(0).toUpperCase() || "Y")}</span><div class="video-text"><h3 class="video-title">${escapeHtml(title)}</h3><p class="video-meta">${escapeHtml(channel)}<br>${escapeHtml(metadata)}</p></div></div>`;
   const play = () => openPlayer(videoId, title);
   card.addEventListener("click", play);
   card.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") { event.preventDefault(); play(); }
   });
   return card;
+}
+
+async function fetchVideoSearch(query, page) {
+  const params = new URLSearchParams({ q: query, type: "video", page: String(page), sort_by: "upload_date" });
+  const response = await fetch(`${DEFAULT_INSTANCE}/api/v1/search?${params}`);
+  const contentType = response.headers.get("content-type") || "";
+  const data = contentType.includes("json") ? await response.json() : await response.text();
+  if (!response.ok) {
+    if (response.status === 403) throw new Error("The search source is blocking requests (403). Please try again later.");
+    const detail = typeof data === "string" ? "" : data.error || data.message || "";
+    throw new Error(detail || `Search source returned ${response.status}.`);
+  }
+  if (!Array.isArray(data)) throw new Error("The instance returned an unexpected search response.");
+  return data;
 }
 
 async function searchVideos({ append = false, scrollToFirstResult = false } = {}) {
@@ -681,23 +723,26 @@ async function searchVideos({ append = false, scrollToFirstResult = false } = {}
   }
   ui.loadSentinel.hidden = !append;
   ui.loadSentinel.textContent = append ? "Loading more videos…" : "";
-  showStatus("Searching…", "Loading YouTube video results.");
+  showStatus("Searching…", activeIncludeShorts ? "Loading videos and searching for Shorts." : "Loading YouTube video results.");
   ui.status.querySelector(".status-icon").textContent = "…";
 
-  const params = new URLSearchParams({ q: activeQuery, type: "video", page: String(pageNumber), sort_by: "upload_date" });
   try {
-    const response = await fetch(`${DEFAULT_INSTANCE}/api/v1/search?${params}`);
-    const contentType = response.headers.get("content-type") || "";
-    const data = contentType.includes("json") ? await response.json() : await response.text();
+    const alreadySearchingShorts = /(?:^|\s)#shorts\b/i.test(activeQuery);
+    const shortsQuery = activeIncludeShorts && !alreadySearchingShorts ? `${activeQuery} #shorts` : "";
+    const [regularResults, shortsResults] = await Promise.all([
+      fetchVideoSearch(activeQuery, pageNumber),
+      shortsQuery ? fetchVideoSearch(shortsQuery, pageNumber).catch(() => []) : Promise.resolve([]),
+    ]);
     if (thisRequest !== requestId) return;
-    if (!response.ok) {
-      if (response.status === 403) throw new Error("The search source is blocking requests (403). Please try again later.");
-      const detail = typeof data === "string" ? "" : data.error || data.message || "";
-      throw new Error(detail || `Search source returned ${response.status}.`);
+    const resultsById = new Map();
+    for (const item of [...regularResults, ...shortsResults]) {
+      if (!item.videoId) continue;
+      const existing = resultsById.get(item.videoId);
+      resultsById.set(item.videoId, existing ? { ...existing, ...item } : item);
     }
-    if (!Array.isArray(data)) throw new Error("The instance returned an unexpected search response.");
-
-    hasMore = data.length >= 20;
+    const data = [...resultsById.values()].sort((left, right) =>
+      (publishedDate(right)?.getTime() || 0) - (publishedDate(left)?.getTime() || 0));
+    hasMore = regularResults.length >= 20 || shortsResults.length >= 20;
     let addedThisPage = 0;
     for (const item of data) {
       const resultType = String(item.type || "").toLowerCase();
