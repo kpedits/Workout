@@ -4,6 +4,8 @@
 # query: search text (required)
 # start_date / end_date: DD-MM-YYYY; use both as "today" for the rolling Today filter; omit for any time
 # Min_views / Max_views: omit or leave blank for any view count
+# include_channels / exclude_channels: optional comma- or |-separated channel names, @handles, or channel IDs
+# A channel listed in exclude_channels is filtered out even if it is also included.
 # Date bounds are inclusive. Entries are searched and filtered inside this app.
 
 {
@@ -21,12 +23,12 @@ end_date:
 }
 
 {
-query_name: News headlines - 500 to 1000 views
+query_name: News headlines - 500 to 1000000 views
 query: News headlines @newsfirstkannada
 start_date: 24-12-2026
 end_date: 25-12-2026
 Min_views: 500
-Max_views: 900000
+Max_views: 1000000
 }
 
 {

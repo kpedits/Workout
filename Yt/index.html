@@ -177,6 +177,11 @@ main { width: min(1500px, 100%); margin: auto; padding: 20px clamp(15px, 4vw, 52
           <label>Max views <input id="views-max" type="number" min="0" step="1" inputmode="numeric" placeholder="No limit" /></label>
           <button type="submit">Apply</button>
         </form>
+        <form id="channel-form" class="date-form channel-form">
+          <label>Include channels <input id="channels-include" type="text" placeholder="Names, @handles, or IDs" /></label>
+          <label>Exclude channels <input id="channels-exclude" type="text" placeholder="Names, @handles, or IDs" /></label>
+          <button type="submit">Apply channels</button>
+        </form>
           </section>
         </div>
       </details>
@@ -223,6 +228,9 @@ const ui = {
   viewForm: document.querySelector("#view-form"),
   viewsMin: document.querySelector("#views-min"),
   viewsMax: document.querySelector("#views-max"),
+  channelForm: document.querySelector("#channel-form"),
+  channelsInclude: document.querySelector("#channels-include"),
+  channelsExclude: document.querySelector("#channels-exclude"),
   customSearchStatus: document.querySelector("#custom-search-status"),
   customSearchLinks: document.querySelector("#custom-search-links"),
   results: document.querySelector("#results"),
@@ -245,6 +253,8 @@ let activeViewFilter = "any";
 let activeQuery = "";
 let customDates = { from: "", to: "" };
 let customViewRange = { min: "", max: "" };
+let activeIncludeChannels = [];
+let activeExcludeChannels = [];
 let pageNumber = 1;
 let hasMore = false;
 let requestId = 0;
@@ -321,6 +331,46 @@ function passesViewFilter(item) {
     && (!customViewRange.max || count <= Number(customViewRange.max));
 }
 
+function parseChannelList(value) {
+  return String(value || "").split(/[,|;\n]/).map((channel) => channel.trim()).filter(Boolean);
+}
+
+function channelIdentityValues(value) {
+  const text = String(value || "").trim().toLowerCase();
+  if (!text) return [];
+  const identities = new Set([text, text.replace(/^@/, "")]);
+  const looksLikeUrl = /^(?:https?:\/\/)?(?:www\.)?youtube\.com\//i.test(text) || text.startsWith("/");
+  if (looksLikeUrl) {
+    const path = text.replace(/^https?:\/\/[^/]+/i, "").split(/[?#]/, 1)[0];
+    const segments = path.split("/").filter(Boolean);
+    for (let index = 0; index < segments.length; index += 1) {
+      const segment = segments[index];
+      if (segment.startsWith("@") || ["channel", "c", "user"].includes(segments[index - 1])) {
+        identities.add(segment);
+        identities.add(segment.replace(/^@/, ""));
+      }
+    }
+    if (segments.length === 1) {
+      identities.add(segments[0]);
+      identities.add(segments[0].replace(/^@/, ""));
+    }
+  }
+  return [...identities];
+}
+
+function passesChannelFilter(item) {
+  const itemIdentities = new Set([
+    ...channelIdentityValues(item.author),
+    ...channelIdentityValues(item.authorId),
+    ...channelIdentityValues(item.authorUrl),
+    ...channelIdentityValues(item.author_url),
+  ]);
+  const matchesAny = (channels) => channels.some((channel) =>
+    channelIdentityValues(channel).some((identity) => itemIdentities.has(identity)));
+  return (!activeIncludeChannels.length || matchesAny(activeIncludeChannels))
+    && !matchesAny(activeExcludeChannels);
+}
+
 function formatViewCount(count) {
   return count === null ? "" : `${new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(count)} views`;
 }
@@ -336,7 +386,7 @@ function updateHeading() {
   const viewLabel = viewButton?.textContent.trim();
   ui.resultsTitle.textContent = !activeQuery
     ? "Discover videos"
-    : activeRange === "custom" || activeViewFilter === "custom"
+    : activeRange === "custom" || activeViewFilter === "custom" || activeIncludeChannels.length || activeExcludeChannels.length
       ? "Search results"
       : activeViewFilter === "any" ? labels[activeRange] : `${labels[activeRange]} · ${viewLabel}`;
 }
@@ -366,6 +416,8 @@ function customPresetUrl(preset) {
     end_date: formatUrlDate(preset.endDate),
     min_views: preset.minViews || "",
     max_views: preset.maxViews || "",
+    include_channels: (preset.includeChannels || []).join("|"),
+    exclude_channels: (preset.excludeChannels || []).join("|"),
   });
   url.search = params.toString();
   url.hash = "";
@@ -382,6 +434,8 @@ function customPresetFromUrl() {
   const endDate = parseDDMMYYYY(params.get("end_date"));
   const minViews = params.get("min_views") || "";
   const maxViews = params.get("max_views") || "";
+  const includeChannels = parseChannelList(params.get("include_channels"));
+  const excludeChannels = parseChannelList(params.get("exclude_channels"));
   const validViews = (value) => !value || (/^\d+$/.test(value) && Number.isSafeInteger(Number(value)));
   const usesToday = startDate === "today" || endDate === "today";
   const invalidTodayRange = usesToday && (startDate !== "today" || endDate !== "today");
@@ -393,7 +447,7 @@ function customPresetFromUrl() {
     showStatus("Invalid custom search link", "Check the query, date range, and view limits in the link.", true);
     return null;
   }
-  return { label, query, startDate, endDate, minViews, maxViews };
+  return { label, query, startDate, endDate, minViews, maxViews, includeChannels, excludeChannels };
 }
 
 function parseCustomSearchFile(contents) {
@@ -407,7 +461,7 @@ function parseCustomSearchFile(contents) {
       const colon = trimmed.indexOf(":");
       if (colon < 1) continue;
       const key = trimmed.slice(0, colon).trim().toLowerCase();
-      if (["query_name", "query", "start_date", "end_date", "min_views", "max_views"].includes(key)) {
+      if (["query_name", "query", "start_date", "end_date", "min_views", "max_views", "include_channels", "exclude_channels"].includes(key)) {
         fields[key] = trimmed.slice(colon + 1).trim();
       }
     }
@@ -434,6 +488,8 @@ function parseCustomSearchFile(contents) {
       endDate,
       minViews,
       maxViews,
+      includeChannels: parseChannelList(fields.include_channels),
+      excludeChannels: parseChannelList(fields.exclude_channels),
     });
   }
   return { presets, invalidCount };
@@ -476,6 +532,10 @@ function runCustomSearchPreset(preset) {
   ui.viewsMax.value = preset.maxViews;
   ui.viewForm.hidden = activeViewFilter !== "custom";
   ui.viewFilterButtons.forEach((button) => button.classList.toggle("is-active", button.dataset.view === activeViewFilter));
+  activeIncludeChannels = preset.includeChannels || [];
+  activeExcludeChannels = preset.excludeChannels || [];
+  ui.channelsInclude.value = activeIncludeChannels.join(", ");
+  ui.channelsExclude.value = activeExcludeChannels.join(", ");
 
   updateHeading();
   searchVideos({ scrollToFirstResult: true });
@@ -562,7 +622,7 @@ async function searchVideos({ append = false, scrollToFirstResult = false } = {}
     let addedThisPage = 0;
     for (const item of data) {
       if (!item.videoId || (item.type && item.type !== "video") || displayedIds.has(item.videoId)) continue;
-      if (!passesDateRange(item) || !passesViewFilter(item)) continue;
+      if (!passesDateRange(item) || !passesViewFilter(item) || !passesChannelFilter(item)) continue;
       displayedIds.add(item.videoId);
       ui.results.append(makeVideoCard(item));
       addedThisPage += 1;
@@ -707,6 +767,14 @@ ui.viewForm.addEventListener("submit", (event) => {
     showStatus("Check the view range", "The minimum view count must not exceed the maximum.", true);
     return;
   }
+  updateHeading();
+  if (activeQuery) searchVideos();
+});
+
+ui.channelForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  activeIncludeChannels = parseChannelList(ui.channelsInclude.value);
+  activeExcludeChannels = parseChannelList(ui.channelsExclude.value);
   updateHeading();
   if (activeQuery) searchVideos();
 });
