@@ -6,6 +6,7 @@
 # Date-only start dates mean 00:00; date-only end dates mean 23:59. Use both as "today" for Today; omit for any time.
 # Min_views / Max_views: omit or leave blank for any view count
 # include_channels / exclude_channels: optional comma- or |-separated channel names, @handles, or channel IDs
+# include_shorts: true (default) to include Shorts; false to hide Shorts/short videos
 # A channel listed in exclude_channels is filtered out even if it is also included.
 # Date/time bounds are inclusive. Entries are searched and filtered inside this app.
 
